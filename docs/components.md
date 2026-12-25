@@ -1,32 +1,32 @@
-# Component Diagrams: Baseline and APEX-LNG Models
+# Component Diagrams: OpenVSP Aircraft Models & Web Explorer UI
 
-Per-model component trees and parameter tables, extracted from the `models/build_*.vspscript` builders. See [architecture.md](architecture.md) for the pipeline.
+Per-model parametric component trees, parameter tables, Baseline-to-LNG deltas, `config/` entity relationships, and the Web Aero Explorer component architecture. Generated `.vspscript` builders in `models/` are synthesized directly from `config/*/spec.json` and companion cross-section CSVs by `dwu_models` (`make sync-scripts`). See [`architecture.md`](architecture.md) for the full pipeline.
 
-Units: meters unless noted. `+X` aft from nose, `+Y` starboard, `+Z` up.
-
----
-
-## 1. Model inventory
-
-| Airframe | Baseline builder -> output | LNG builder -> output | Tank arrangement |
-| --- | --- | --- | --- |
-| Boeing 767-300F | `build_boeing_767_300.vspscript` -> `Boeing_767-300_Baseline.vsp3` | `build_apex_lng.vspscript` -> `APEX-LNG_ADG_IV.vsp3` | Dorsal conformal spine |
-| Airbus A300F4-600R | `build_airbus_a300_600f.vspscript` -> `Airbus_A300-600F_Baseline.vsp3` | `build_apex_lng_a300_600f.vspscript` -> `APEX-LNG_A300-600F.vsp3` | Dorsal conformal spine |
-| MD-11F | `build_mcdonnell_douglas_md11f.vspscript` -> `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `build_apex_lng_md11f.vspscript` -> `APEX-LNG_MD-11F.vsp3` | Twin internal aft cylinders |
-
-Each builder has a Python-API twin (`build_*_vsp.py`).
+Units: **SI meters** unless noted (`+X` aft from nose tip, `+Y` starboard, `+Z` up).
 
 ---
 
-## 2. Component diagram: Baseline models
+## 1. Model Inventory
 
-All three baselines share the same component set. The class diagram shows the OpenVSP geometry types and their attachments.
+| Airframe | Config Spec | Clean Builder → `.vsp3` | LNG Builder → `.vsp3` | Tank Arrangement |
+| --- | --- | --- | --- | --- |
+| **Boeing 767-300F** | `config/767-300f/spec.json` | `build_boeing_767_300.vspscript` → `Boeing_767-300_Baseline.vsp3` | `build_apex_lng.vspscript` → `APEX-LNG_ADG_IV.vsp3` | Dorsal conformal spine |
+| **Airbus A300F4-600R** | `config/a300-600f/spec.json` | `build_airbus_a300_600f.vspscript` → `Airbus_A300-600F_Baseline.vsp3` | `build_apex_lng_a300_600f.vspscript` → `APEX-LNG_A300-600F.vsp3` | Dorsal conformal spine |
+| **MD-11F Trijet** | `config/md-11f/spec.json` | `build_mcdonnell_douglas_md11f.vspscript` → `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `build_apex_lng_md11f.vspscript` → `APEX-LNG_MD-11F.vsp3` | Twin internal aft cylinders |
+
+All six legacy `models/build_*_vsp.py` entrypoints delegate to `models/_vsp_wrapper.py` and the generic `AircraftModelBuilder` in `dwu_models/` (or invoke `python3 scripts/build_model.py --airframe <id> --variant clean|lng`).
+
+---
+
+## 2. OpenVSP Component Diagram: Baseline Models
+
+All three baseline variants share a common OpenVSP component topology declared in each airframe's `geometry` block (`fuselages`, `wings`, `pods`) and resolved topologically by `AircraftModelBuilder`.
 
 ```mermaid
 classDiagram
     class Fuselage {
         <<FUSELAGE>>
-        +10 cross-sections via setFuseStation
+        +10 cross-sections via fuselage_xsec.csv
         +Tess_U 32 / Tess_W 28
     }
     class MainWing {
@@ -51,7 +51,7 @@ classDiagram
     }
     class TailNacelle {
         <<POD, MD-11F only>>
-        +Engine No.2 on vstab
+        +Engine No.2 mounted on VStab
     }
     Fuselage "1" *-- "1" MainWing : parent
     Fuselage "1" *-- "1" HorizontalStabilizer : parent
@@ -60,38 +60,36 @@ classDiagram
     VerticalStabilizer "1" *-- "0..1" TailNacelle : parent
 ```
 
-### Baseline parameters
+### Baseline Parameters (`variants.clean`)
 
-| Component | 767-300F | A300-600F | MD-11F |
+| Component | Boeing 767-300F | Airbus A300F4-600R | MD-11F Trijet |
 | --- | --- | --- | --- |
-| Fuselage length | 54.94 | 54.08 | 61.62 |
-| Fuselage section | 5.03 W x 5.41 H super-ellipse (n 2.35) | 5.64 circular | 6.02 circular |
-| Wing X / Z location | 19.2 / -0.95 | 18.8 / -1.15 | 21.8 / -1.15 |
-| Wing sections | 2 panels (inboard, outboard), no winglet | 2 panels (XSec_1 span 7.431, XSec_2 span 15.082) | 3 (8.446, 17.144, winglet 2.60) |
-| Wing projected span | 47.57 | 44.84 | 51.97 (with winglets) |
-| HStab X / Z | 46.2 / 0.95 (XSec_1 span 9.401) | 45.2 / 1.15 (XSec_1 span 8.175) | 52.8 / 1.05 (XSec_1 span 10.760) |
-| VStab X / Z | 43.2 / 1.95 (span 11.195) | 42.4 / 2.05 (span 11.67) | 49.0 / 2.25 (span 12.34) |
-| Wing nacelles | pair at y +/-7.8, L 4.65 | pair, L 4.65 | pair at X 24.4, L 4.65 |
-| Tail nacelle | none | none | X 49.6, Z 5.45, L 8.40 |
-| Output | `Boeing_767-300_Baseline.vsp3` | `Airbus_A300-600F_Baseline.vsp3` | `McDonnell_Douglas_MD-11F_Baseline.vsp3` |
-
-The 767 baseline is aligned with `build_apex_lng` (same locations and sweep) for clean A/B comparison; stabilizer spans differ by a few millimeters (9.401 vs 9.391 and 11.195 vs 11.2).
+| **Fuselage length** | `54.94 m` | `54.08 m` | `61.62 m` |
+| **Fuselage section** | `5.03 W × 5.41 H` super-ellipse (`n = 2.35`) | `5.64 m` circular | `6.02 m` circular |
+| **Wing X / Z location** | `19.2 m / -0.95 m` | `18.8 m / -1.15 m` | `21.8 m / -1.15 m` |
+| **Wing sections** | 2 panels (`7.642 m`, `16.274 m`), no winglet | 2 panels (`7.431 m`, `15.082 m`), no winglet | 3 panels (`8.446 m`, `17.144 m`, winglet `2.60 m`) |
+| **Wing projected span** | `47.57 m` | `44.84 m` | `51.97 m` (with winglets) |
+| **HStab X / Z** | `46.2 m / 0.95 m` (`span = 9.401 m`) | `45.2 m / 1.15 m` (`span = 8.175 m`) | `52.8 m / 1.05 m` (`span = 10.760 m`) |
+| **VStab X / Z** | `43.2 m / 1.95 m` (`span = 11.195 m`) | `42.4 m / 2.05 m` (`span = 11.67 m`) | `49.0 m / 2.25 m` (`span = 12.34 m`) |
+| **Wing nacelles** | Pair at `X = 20.5, Y = ±7.8, Z = -1.95`, `L = 4.65` | Pair at `X = 20.1, Y = ±7.8, Z = -2.15`, `L = 4.65` | Pair at `X = 24.4, Y = ±9.3, Z = -2.15`, `L = 4.65` |
+| **Tail nacelle** | None | None | `X = 49.6, Z = 5.45, L = 8.40, D = 2.67` |
+| **Output `.vsp3`** | `Boeing_767-300_Baseline.vsp3` | `Airbus_A300-600F_Baseline.vsp3` | `McDonnell_Douglas_MD-11F_Baseline.vsp3` |
 
 ---
 
-## 3. Component diagrams: LNG models
+## 3. OpenVSP Component Diagrams: APEX-LNG Concepts (`variants.lng`)
 
-### 3.1 767-300F: `APEX-LNG_ADG_IV.vsp3` (dorsal spine)
+### 3.1 Boeing 767-300F: `APEX-LNG_ADG_IV.vsp3` (Dorsal Conformal Spine)
 
 ```mermaid
 flowchart TB
-    FUSE["Fuselage_ADG_IV<br/>L 54.9 m, 10 stations<br/>barrel 5.03 W x 5.41 H, n 2.35"]
-    DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.4, Z_Rel crown_z<br/>L 28.6 m, 7 stations D_0..D_6<br/>max 3.30 W x 2.64 H, n 2.6"]
-    TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.2 to 37.2 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0<br/>Z_Rel 2.71"]
+    FUSE["Fuselage_ADG_IV<br/>L 54.90 m, 10 stations<br/>barrel 5.03 W x 5.41 H, n 2.35"]
+    DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.4, Z_Rel 2.565 m<br/>L 28.6 m, 7 stations D_0..D_6<br/>max 3.30 W x 2.64 H, n 2.6"]
+    TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.2 to 37.2 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0<br/>Z_Rel 2.71 m"]
     WING["Main_Wing_ADG_IV<br/>X 19.2, Z -0.95, Sym XZ<br/>3 sections: inboard, outboard, winglet"]
-    HS["Horizontal_Stabilizer<br/>X 46.2, Z 0.95<br/>span 18.6 m, S about 62.8 m2"]
-    VS["Vertical_Stabilizer<br/>X 43.2, Z 1.95, rotated 90 deg<br/>total height 15.85 m"]
-    NAC["Nacelles_CF6_80C2_Twin<br/>y +/-7.8, D 2.72, L 4.9"]
+    HS["Horizontal_Stabilizer<br/>X 46.2, Z 0.95, span 9.391 m"]
+    VS["Vertical_Stabilizer<br/>X 43.2, Z 1.95, X_rot 90 deg, span 11.20 m"]
+    NAC["Nacelles_CF6_80C2_Twin<br/>X 20.5, Y +/-7.8, Z -1.95<br/>D 2.72 m, L 4.90 m"]
 
     FUSE --> DORS --> TANK
     FUSE --> WING --> NAC
@@ -99,39 +97,39 @@ flowchart TB
     FUSE --> VS
 ```
 
-Wing panel parameters (from the script):
+Wing panel parameters (`config/767-300f/spec.json` → `variants.lng`):
 
 | Section | Span | Root chord | Tip chord | LE sweep | Dihedral | Twist | t/c |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| XSec_1 inboard | 7.642 | 9.85 | 7.05 | 31.5 | 6.0 | 2.0 | 0.14 to 0.12 |
-| XSec_2 outboard | 16.289 | 7.05 | 2.50 | 31.5 | 6.0 | -2.5 | 0.10 |
-| XSec_3 winglet | 2.2 | 2.50 | 1.05 | 36.0 | 78.0 | 0.0 | 0.08 |
+| `XSec_1` inboard | `7.642` | `9.85` | `7.05` | `31.5°` | `6.0°` | `2.0°` | `0.14 → 0.12` |
+| `XSec_2` outboard | `16.289` | `7.05` | `2.50` | `31.5°` | `6.0°` | `-2.5°` | `0.10` |
+| `XSec_3` winglet (`extra_sections`) | `2.20` | `2.50` | `1.05` | `36.0°` | `78.0°` | `0.0°` | `0.08` |
 
-Dorsal fairing stations:
+Dorsal fairing stations (`D_0 .. D_6`):
 
-| Station | x (m, local) | Width | Height | Shape | n |
+| Station | `x_loc_m` (local) | `full_width_m` | `full_height_m` | `shape_type` | `super_m` |
 | --- | ---: | ---: | ---: | --- | ---: |
-| D_0 | 0.0 | 0.70 | 0.20 | Ellipse | 2.0 |
-| D_1 | 3.4 | 3.10 | 2.30 | SuperEllipse | 2.4 |
-| D_2 | 8.2 | 3.30 | 2.56 | SuperEllipse | 2.6 |
-| D_3 | 14.0 | 3.30 | 2.64 | SuperEllipse | 2.6 |
-| D_4 | 19.8 | 3.30 | 2.56 | SuperEllipse | 2.6 |
-| D_5 | 24.8 | 3.05 | 2.24 | SuperEllipse | 2.4 |
-| D_6 | 28.6 | 0.65 | 0.16 | Ellipse | 2.0 |
+| `D_0` | `0.0` | `0.70` | `0.20` | `Ellipse` | `2.0` |
+| `D_1` | `3.4` | `3.10` | `2.30` | `SuperEllipse` | `2.4` |
+| `D_2` | `8.2` | `3.30` | `2.56` | `SuperEllipse` | `2.6` |
+| `D_3` | `14.0` | `3.30` | `2.64` | `SuperEllipse` | `2.6` |
+| `D_4` | `19.8` | `3.30` | `2.56` | `SuperEllipse` | `2.6` |
+| `D_5` | `24.8` | `3.05` | `2.24` | `SuperEllipse` | `2.4` |
+| `D_6` | `28.6` | `0.65` | `0.16` | `Ellipse` | `2.0` |
 
-(The `fairing_xsec.csv` table uses the same shape family at absolute x = 11.4 to 40.0 m with 6 interior stations; see `config/schema.md`.)
+(See [`config/767-300f/fairing_xsec.csv`](../config/767-300f/fairing_xsec.csv) for explicit `height_above_crown_m` and `crown_z_m = 2.705 m` reference definitions.)
 
-### 3.2 A300-600F: `APEX-LNG_A300-600F.vsp3` (dorsal spine)
+### 3.2 Airbus A300F4-600R: `APEX-LNG_A300-600F.vsp3` (Dorsal Conformal Spine)
 
 ```mermaid
 flowchart TB
-    FUSE["Fuselage_A300_600F<br/>L 54.08 m, circular D 5.64"]
-    DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.2, L 28.6 m<br/>7 stations"]
-    TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.0, Z_Rel 2.82<br/>L 23.0 m, D 2.30 m"]
-    WING["Main_Wing_A300_APEX_LNG<br/>X 18.8, Z -1.15<br/>winglet section span 2.20<br/>44.84 m clean to 45.75 m with winglets"]
+    FUSE["Fuselage_A300_600F<br/>L 54.08 m, circular D 5.64 m"]
+    DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.2, Z_Rel 2.68 m<br/>L 28.6 m, 7 stations D_0..D_6"]
+    TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.0, Z_Rel 2.82 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0"]
+    WING["Main_Wing_A300_APEX_LNG<br/>X 18.8, Z -1.15<br/>adds XSec_3 winglet (span 2.20 m)<br/>44.84 m clean -> 45.75 m Bref"]
     HS["Horizontal_Stabilizer_A300<br/>X 45.2, Z 1.15"]
-    VS["Vertical_Stabilizer_A300<br/>X 42.4, Z 2.05"]
-    NAC["Nacelles_CF6_80C2_Twin<br/>X 20.1, Z -2.15, L 4.90"]
+    VS["Vertical_Stabilizer_A300<br/>X 42.4, Z 2.05, X_rot 90 deg"]
+    NAC["Nacelles_CF6_80C2_Twin<br/>X 20.1, Y +/-7.8, Z -2.15<br/>D 2.72 m, L 4.90 m"]
 
     FUSE --> DORS --> TANK
     FUSE --> WING --> NAC
@@ -139,17 +137,17 @@ flowchart TB
     FUSE --> VS
 ```
 
-### 3.3 MD-11F: `APEX-LNG_MD-11F.vsp3` (twin internal tanks)
+### 3.3 MD-11F Trijet: `APEX-LNG_MD-11F.vsp3` (Twin Internal Aft Tanks)
 
 ```mermaid
 flowchart TB
-    FUSE["Fuselage_MD11F_APEX_LNG<br/>L 61.62 m, circular D 6.02"]
-    TANK["LNG_Vessels_Twin_Internal_AlLi2195<br/>POD, Sym XZ<br/>X 35.0 to 46.8, y +/-1.18, z 0.75<br/>L 11.8 m, D 2.15 m<br/>FineRatio 10.977"]
-    WING["Main_Wing_MD11F_APEX_LNG<br/>X 21.8, Z -1.15<br/>3 sections incl. winglet, 51.98 m span"]
+    FUSE["Fuselage_MD11F_APEX_LNG<br/>L 61.62 m, circular D 6.02 m"]
+    TANK["LNG_Vessels_Twin_Internal_AlLi2195<br/>POD, Sym XZ<br/>X 35.0 m, Y +/-1.18 m, Z 0.75 m<br/>L 11.8 m, D 2.15 m, FineRatio 10.977"]
+    WING["Main_Wing_MD11F_APEX_LNG<br/>X 21.8, Z -1.15<br/>3 sections incl. winglet (51.98 m Bref)"]
     HS["Horizontal_Stabilizer_MD11<br/>X 52.8, Z 1.05"]
-    VS["Vertical_Stabilizer_MD11<br/>X 49.0, Z 2.25"]
-    NW["Nacelles_CF6_80C2_Wing_Pair<br/>X 24.4, Z -2.15, L 4.90"]
-    NT["Nacelle_CF6_80C2_Tail_No2<br/>X 49.6, Z 5.45, L 8.65"]
+    VS["Vertical_Stabilizer_MD11<br/>X 49.0, Z 2.25, X_rot 90 deg"]
+    NW["Nacelles_CF6_80C2_Wing_Pair<br/>X 24.4, Y +/-9.3, Z -2.15<br/>D 2.72 m, L 4.90 m"]
+    NT["Nacelle_CF6_80C2_Tail_No2<br/>X 49.6, Z 5.45<br/>D 2.72 m, L 8.65 m"]
 
     FUSE --> TANK
     FUSE --> WING --> NW
@@ -157,62 +155,57 @@ flowchart TB
     FUSE --> VS --> NT
 ```
 
-Radial check noted in the script: tank reach is about 2.89 m, inside the 3.01 m fuselage radius.
+`PodGeometryRule` enforces the internal radial envelope check on `LNG_Vessels_Twin_Internal_AlLi2195`: $\sqrt{1.18^2 + 0.75^2} + 2.15 / 2 = 2.473\text{ m} \le 3.01\text{ m}$ fuselage barrel radius.
 
 ---
 
-## 4. Baseline-to-LNG delta summary
+## 4. Baseline-to-LNG Delta Summary
 
 ```mermaid
 flowchart LR
-    subgraph Added["Added in LNG"]
+    subgraph Added["Added in variants.lng"]
         A1["Dorsal spine fairing (767, A300)"]
-        A2["Cryogenic vessel POD(s)"]
-        A3["Winglet wing section (767, A300)"]
+        A2["Cryogenic vessel POD(s) (all 3)"]
+        A3["Blended winglet extra_section (767, A300)"]
     end
-    subgraph Changed["Changed in LNG"]
-        C1["Nacelle length: 4.65 to 4.90 (767, A300, MD-11F wing pair)"]
-        C2["MD-11F tail nacelle: L 8.40 to 8.65"]
-        C3["767 fuselage tail station x 54.94 to 54.9"]
+    subgraph Changed["Modified via geometry_overrides"]
+        C1["Wing nacelles: L 4.65 -> 4.90 m, D 2.67 -> 2.72 m"]
+        C2["MD-11F tail nacelle: L 8.40 -> 8.65 m, D 2.67 -> 2.72 m"]
+        C3["767 fuselage aft station: 54.94 -> 54.90 m"]
     end
-    subgraph Same["Unchanged"]
-        S1["Fuselage barrel and nose stations"]
-        S2["Wing planform root and outboard panels"]
-        S3["Stabilizer and engine layout"]
+    subgraph Inherited["Inherited Unchanged from geometry"]
+        S1["Main fuselage barrel & nose stations"]
+        S2["Main wing inboard/outboard planform"]
+        S3["Horizontal & vertical stabilizers"]
     end
 ```
 
-| Aspect | Baseline | LNG | Source |
-| --- | --- | --- | --- |
-| Components | fuselage, wing, hstab, vstab, nacelle(s) | adds vessel(s); dorsal fairing on 767/A300 | builder scripts |
-| 767 wing | no winglet (span 47.57) | blended winglet (span 48.51) | `build_boeing_767_300` vs `build_apex_lng` |
-| A300 wing | 2 panels | adds `XSec_3` winglet (2.20) | `build_airbus_a300_600f` vs `build_apex_lng_a300_600f` |
-| MD-11F wing | factory winglet already present | same | both MD-11F builders |
-| Nacelle length | 4.65 (all three) | 4.90 | builder scripts |
-| `CompGeom` S_wet (m2) | 1,510.48 / 1,480.53 / 1,874.39 | 1,601.15 / 1,568.39 / 1,879.37 | `models/README.md` |
-| `LoDw` at 2 deg | 21.00 / 20.37 / 19.75 | 20.73 / 20.08 / 19.74 | `models/README.md` |
-
-(Order in the metric rows: 767 / A300 / MD-11F.)
+| Metric | Boeing 767-300F (Clean → LNG) | Airbus A300F4-600R (Clean → LNG) | MD-11F Trijet (Clean → LNG) | Source |
+| --- | ---: | ---: | ---: | --- |
+| **CompGeom $S_{wet}$ ($\text{m}^2$)** | `1,510.48 → 1,601.15` (`+6.0%`) | `1,480.53 → 1,568.39` (`+5.9%`) | `1,874.39 → 1,879.37` (`+0.3%`) | `dist/aero_bundle.json` |
+| **CompGeom Wet Vol ($\text{m}^3$)** | `1,048.60 → 1,160.27` | `1,137.30 → 1,248.51` | `1,500.45 → 1,504.39` | `dist/aero_bundle.json` |
+| **Parasite Drag Area $f$ ($\text{m}^2$)** | `4.0319 → 4.2488` | `3.9140 → 4.1217` | `4.8569 → 4.8610` | `dist/aero_bundle.json` |
+| **Form $C_{D,0}$** | `0.01417 → 0.01452` | `0.01500 → 0.01540` | `0.01447 → 0.01448` | `dist/aero_bundle.json` |
+| **VSPAERO $L/D_w$ (M 0.80, $2^\circ$)** | `21.00 → 20.73` | `20.37 → 20.08` | `19.75 → 19.74` | `dist/aero_bundle.json` |
 
 ---
 
-## 5. Cross-section station schema (config/)
+## 5. Configuration Schema (`config/`) & Validation Rules
+
+All three airframe folders (`config/767-300f/`, `config/a300-600f/`, `config/md-11f/`) store a `spec.json` and `fuselage_xsec.csv`, and the dorsal-spine concepts (`767-300f`, `a300-600f`) also include `fairing_xsec.csv`.
 
 ```mermaid
 erDiagram
-    SPEC_JSON ||--o| FUSELAGE_XSEC_CSV : "same folder (767 only)"
-    SPEC_JSON ||--o| FAIRING_XSEC_CSV : "same folder (767 only)"
+    SPEC_JSON ||--|| FUSELAGE_XSEC_CSV : "required per airframe (stations_csv)"
+    SPEC_JSON ||--o| FAIRING_XSEC_CSV : "dorsal-spine airframes (767, A300)"
     SPEC_JSON {
         string id
         string name
-        string baseline_vsp3
-        string lng_vsp3
-        string baseline_script
-        string lng_script
         string tank_architecture
         object published_macro_dims
         object vspaero_conditions
-        object lng_vessel_in_vsp3
+        object geometry "shared base fuselages, wings, pods"
+        object variants "clean + lng overrides & output paths"
     }
     FUSELAGE_XSEC_CSV {
         string station_id
@@ -242,43 +235,68 @@ erDiagram
     }
 ```
 
-Validation rules enforced by [validate_configs.py](../scripts/validate_configs.py):
+### Validation Rule Chain (`dwu_models/validators.py`)
 
-- `wingspan_clean_m` (or `wingspan_with_winglets_m`) is below `wingspan_adg_iv_limit_m` (52.12 m).
-- `tail_height_m` is below 18.29 m.
-- The four referenced `.vsp3` / `.vspscript` paths exist.
-- `x_loc_m` is strictly increasing in both CSVs; fuselage widths and heights are positive.
-- `full_super_height_m` equals `2 x height_above_crown_m` (tolerance 1e-3).
+Executed by `python3 scripts/validate_configs.py` (`make validate`):
+
+1. **`AdgIvBoundsRule`** — Published wingspan and computed main-wing projected span (accounting for dihedral and `SYM_XZ`) are strictly below `wingspan_adg_iv_limit_m` (`52.12 m`); published tail height is below `18.29 m`.
+2. **`StationMonotonicityRule`** — `x_loc_m` is strictly increasing across `fuselage_xsec.csv` and resolved fuselage/fairing components; widths, heights, and lengths are positive; `super_m >= 1.0`.
+3. **`FairingConsistencyRule`** — `fairing_xsec.csv` stations have strictly increasing `x_loc_m` and `full_super_height_m == 2 * height_above_crown_m` (tolerance `< 1e-3`).
+4. **`WingContinuityRule`** — All wing section spans and chords are positive; warns if adjacent section `root_chord_m` differs from previous `tip_chord_m`.
+5. **`PodGeometryRule`** — Pod `length_m`, `diameter_m`, and `fine_ratio` are positive; warns if `fine_ratio` drifts from $L / R$ by `> 0.05`; verifies internal fuselage-mounted cryo vessels satisfy $\sqrt{y^2 + z^2} + D/2 \le R_{\text{fuselage}}$.
+6. **`ArtifactPathRule`** — Every declared `vsp3_path`, `vspscript_path`, `python_script_path`, `_CompGeom.csv`, `_ParasiteBuildUp.csv`, and `.polar` file exists on disk.
 
 ---
 
-## 6. Sequence: building and analyzing one pair (767 example)
+## 6. Generic Build & Export Sequence
 
 ```mermaid
 sequenceDiagram
-    actor Dev as Developer
-    participant Make as Makefile / run_all.sh
-    participant Val as validate_configs.py
-    participant VSP as vspscript (OpenVSP)
-    participant FS as models/ files
-    participant Exp as export_aero_bundle.py
-    participant Dist as dist/aero_bundle.json
+    actor Dev as Developer / CI
+    participant Make as Makefile / scripts
+    participant Load as ConfigLoader
+    participant Val as ConfigValidator
+    participant Bld as AircraftModelBuilder
+    participant VSP as OpenVSP (vspscript / Python)
+    participant Exp as AeroBundleExporter
+    participant Web as Aero Explorer (src/)
 
-    Dev->>Make: make run-vsp
-    Make->>Val: validate config/*
-    Val-->>Make: PASSED
-    Make->>VSP: -script build_boeing_767_300.vspscript
-    VSP->>VSP: ClearVSPModel, AddGeom x5, Update
-    VSP->>FS: WriteVSPFile Boeing_767-300_Baseline.vsp3
-    VSP-->>Make: CompGeom totals printed
-    Make->>VSP: -script build_apex_lng.vspscript
-    VSP->>VSP: AddGeom fuselage, dorsal, vessel, wing, tails, nacelles
-    VSP->>FS: WriteVSPFile APEX-LNG_ADG_IV.vsp3
-    VSP-->>Make: CompGeom totals printed
-    Note over Make,VSP: repeated for A300 and MD-11F pairs
-    Make->>Exp: python3 export_aero_bundle.py
-    Exp->>FS: read CompGeom.csv, ParasiteBuildUp.csv, .polar
-    Exp->>FS: read config/*/spec.json
-    Exp->>Dist: write schema_version 1 bundle
-    Dist-->>Dev: Swet, f, LoDw per clean and LNG
+    Dev->>Make: make all / make run-vsp
+    Make->>Load: discover config/*/spec.json + CSVs
+    Load-->>Make: immutable AirframeSpec map
+    Make->>Val: evaluate 6 ValidationRules
+    Val-->>Make: ValidationReport (0 errors)
+    Make->>Bld: sync_scripts.py (AngelScriptEmitterBackend)
+    Bld-->>Make: deterministic models/build_*.vspscript
+    opt OpenVSP runtime installed
+        Make->>VSP: vspscript -script models/build_*.vspscript
+        VSP-->>Make: write .vsp3, CompGeom, ParasiteBuildUp, polar
+    end
+    Make->>Exp: export_aero_bundle.py
+    Exp->>Exp: parse CompGeom, Parasite, Polar per variant
+    Exp-->>Dev: atomic write dist/aero_bundle.json
+    Web->>Web: validateAeroBundle() -> render UI
 ```
+
+---
+
+## 7. Web Aero Explorer Component Tree (`src/`)
+
+The Vite 8 + React 19 + TypeScript web application (`npm run dev` on port `3000`) renders `dist/aero_bundle.json` dynamically without hardcoding airframe IDs:
+
+```mermaid
+flowchart TB
+    MAIN["src/main.tsx"] --> APP["App (src/App.tsx)"]
+    APP --> EB["ErrorBoundary<br/>(catches bundle/render errors)"]
+    EB --> CONTENT["AeroExplorerContent<br/>validateAeroBundle(dist/aero_bundle.json)"]
+    CONTENT --> HB["HeaderBar<br/>brand, section links, Export JSON button"]
+    CONTENT --> AS["AirframeSelector<br/>dynamic selector from bundle.airframes"]
+    CONTENT --> MC["MetricCard x4<br/>Swet, Wet Vol, f, M 0.80 L/Dw"]
+    CONTENT --> PC["PolarChart<br/>interactive SVG L/Dw, CLw, CDw vs AoA"]
+    CONTENT --> DT["DataTable&lt;T&gt;<br/>Polar / CompGeom / Parasite tabs + totals"]
+    CONTENT --> DP["DimensionsPanel<br/>ADG IV macro bounds + CLI cheatsheet"]
+```
+
+Supporting modules:
+- **`src/types/aero.ts`** — `AeroBundle` interfaces and `validateAeroBundle()` runtime guard.
+- **`src/utils/aeroMath.ts`** — `findPolarAtAoA()`, `formatDeltaPct()`, `formatMetric()`, and `formatArchitectureLabel()`.
