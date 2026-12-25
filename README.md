@@ -14,34 +14,46 @@ Parametric **OpenVSP 3.57.1** geometry, `CompGeom`, `ParasiteBuildUp`, and `VSPA
 
 ## Repository Layout
 
-- **`config/`**: Single-source-of-truth JSON specs + **unambiguous** `fuselage_xsec.csv` and `fairing_xsec.csv` schemas (see [`config/schema.md`](config/schema.md); stores both `height_above_crown_m` and `full_super_height_m` to remove the legacy half-height ambiguity, plus `source_type` tags).
-- **`models/`**: Verbatim OpenVSP 3.57.1 `.vsp3` models, `.vspscript` / Python builders, `*_CompGeom.csv/.txt`, `*_ParasiteBuildUp.csv`, `*.polar`, `*.vspaero`, `APEX-LNG_ADG_IV_Reference.obj`, and legacy `APEX-LNG_OpenVSP_XSec.csv`.
+- **`config/`**: Declarative single source of truth (`spec.json` + `fuselage_xsec.csv` + `fairing_xsec.csv`, see [`config/schema.md`](config/schema.md)). Defines shared baseline geometry, per-variant overrides, ADG IV macro bounds, and VSPAERO reference parameters.
+- **`dwu_models/`**: Modular, config-driven Python package implementing Repository (`config_loader.py`), Specification Rule-Chain (`validators.py`), Topological Builder + Backend Adapters (`builders/`), Resilient Parsers (`parsers/`), and Atomic Bundle Exporter (`exporter.py`).
+- **`models/`**: Verbatim OpenVSP 3.57.1 `.vsp3` models, generated `.vspscript` builders, thin `*_vsp.py` wrappers, `*_CompGeom.csv/.txt`, `*_ParasiteBuildUp.csv`, `*.polar`, `*.vspaero`, and `APEX-LNG_ADG_IV_Reference.obj`.
 - **`scripts/`**:
-  - `validate_configs.py` — Checks monotonic `x_loc_m`, ADG IV span/tail limits, fairing height consistency, and file paths.
-  - `export_aero_bundle.py` — Parses all 6 archived `CompGeom`, `ParasiteBuildUp`, and Mach 0.80 `.polar` files into **`dist/aero_bundle.json`**.
-  - `run_all.sh` — Rebuilds all 6 `.vsp3` models with `vspscript` and regenerates `dist/aero_bundle.json`.
+  - `validate_configs.py` — Runs ADG IV bounds, station monotonicity, fairing height, wing continuity, pod clearance, and artifact path rules (`--strict`, `--json`).
+  - `sync_scripts.py` — Regenerates (or `--check`s) all `models/build_*.vspscript` files directly from `config/`.
+  - `build_model.py` — Generic CLI to build any airframe/variant (`--airframe`, `--variant`, or `--all`) using `--backend python|vspscript`.
+  - `export_aero_bundle.py` — Dynamically exports all configured airframes/variants into **`dist/aero_bundle.json`**.
+  - `run_all.sh` — Syncs scripts, rebuilds all configured `.vsp3` models with `vspscript`, and regenerates `dist/aero_bundle.json`.
   - `install_openvsp.sh` — Local macOS / Ubuntu Linux setup helper for OpenVSP 3.57.1.
+- **`tests/`**: Python `unittest` suite covering config loading, validation rules, builders, parsers, and atomic bundle export.
+- **`src/`**: Modular React + TypeScript explorer for `dist/aero_bundle.json`.
 - **`dist/aero_bundle.json`**: Ready-to-ingest consolidated JSON bundle for the `dream-with-us` web app and Engineering Notebook.
 
 ## Quick Start & Local OpenVSP Installation
 
 ```bash
-# 1. Validate configs & regenerate dist/aero_bundle.json (Python 3 only — no OpenVSP required)
+# 1. Validate configs, verify script sync, export dist/aero_bundle.json, and run tests (Python 3 only)
 make all
 
-# 2. Check / print instructions to install OpenVSP 3.57.1 locally (macOS or Ubuntu)
-make install-hint
+# 2. Regenerate .vspscript builders after editing config/
+make sync-scripts
 
-# 3. Rebuild all 6 .vsp3 models once vspscript is on PATH
+# 3. Build a specific airframe/variant from config/
+python3 scripts/build_model.py --airframe 767-300f --variant lng --backend vspscript
+
+# 4. Rebuild all .vsp3 models once OpenVSP 3.57.1 vspscript is on PATH
+make install-hint
 make run-vsp
 ```
 
-**Using Docker (recommended for reproducible Linux builds):**
+**Using Docker (recommended for reproducible Linux OpenVSP builds):**
+
 ```bash
-# Grab the Ubuntu zip URL from https://openvsp.org/zips/current/linux/
-docker build --build-arg OPENVSP_URL="<ubuntu-24.04-zip-url>" -t dwu-openvsp .
+docker build --build-arg OPENVSP_URL="<ubuntu-24.04-deb-or-zip-url>" -t dwu-openvsp .
 docker run --rm -v "$PWD:/workspace" dwu-openvsp make run-vsp
 ```
 
-## Known Consistency Note (Flagged Transparently)
-Inside `models/build_apex_lng.vspscript`, the 767 dorsal fairing is `28.6 m` long enclosing a `23.0 m × Ø 2.30 m` vessel (`92 mm` MLI), whereas downstream notebook/app prose currently describes a `27.6 m` spine with `58 mm` MLI. Reconcile before final design freeze.
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — System context, design patterns, pipeline flow, and error-handling guarantees.
+- [`docs/components.md`](docs/components.md) — Component trees, parameter tables, and Baseline-to-LNG deltas.
+- [`config/schema.md`](config/schema.md) — Complete declarative `spec.json` and CSV contract.

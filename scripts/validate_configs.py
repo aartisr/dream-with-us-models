@@ -1,53 +1,85 @@
 #!/usr/bin/env python3
-"""Validate all airframe configs & CSV geometry tables before OpenVSP builds."""
-import csv
+"""
+Validate all airframe specifications, CSV station tables, ADG IV limits,
+chord continuity, pod clearances, and declared artifact paths.
+"""
+
+from __future__ import annotations
+
+import argparse
 import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ERRORS = []
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-def check(cond, msg):
-    if not cond:
-        ERRORS.append(msg)
+from dwu_models.config_loader import ConfigLoader
+from dwu_models.errors import DwuModelsError
+from dwu_models.validators import ConfigValidator
 
-for spec_path in sorted((ROOT / 'config').glob('*/spec.json')):
-    spec = json.loads(spec_path.read_text())
-    aid = spec['id']
-    dims = spec['published_macro_dims']
-    span_lim = dims.get('wingspan_adg_iv_limit_m', 52.12)
-    span = dims.get('wingspan_clean_m') or dims.get('wingspan_with_winglets_m')
-    if span is not None:
-        check(span < span_lim, f"{aid}: span {span} m >= ADG IV limit {span_lim} m")
-    if 'tail_height_m' in dims:
-        check(dims['tail_height_m'] < 18.29, f"{aid}: tail {dims['tail_height_m']} m >= ADG IV 18.29 m (60 ft)")
 
-    for key in ('baseline_vsp3', 'lng_vsp3', 'baseline_script', 'lng_script'):
-        check((ROOT / spec[key]).exists(), f"{aid}: missing {spec[key]}")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate dwu-models config/ specs.")
+    parser.add_argument("--strict", action="store_true", help="Treat warnings as errors.")
+    parser.add_argument("--json", action="store_true", help="Emit validation report as JSON.")
+    args = parser.parse_args(argv)
 
-    fuse_csv = spec_path.parent / 'fuselage_xsec.csv'
-    if fuse_csv.exists():
-        rows = list(csv.DictReader(fuse_csv.open()))
-        xs = [float(r['x_loc_m']) for r in rows]
-        check(xs == sorted(xs) and len(xs) == len(set(xs)), f"{aid}: fuselage x_loc_m not strictly increasing")
-        for r in rows:
-            check(float(r['full_width_m']) > 0 and float(r['full_height_m']) > 0, f"{aid}: non-positive dims at {r['station_id']}")
+    try:
+        specs = ConfigLoader(ROOT).load_all()
+        report = ConfigValidator(ROOT).validate(specs)
+    except DwuModelsError as exc:
+        if args.json:
+            print(json.dumps({"passed": False, "fatal_error": str(exc)}, indent=2))
+        else:
+            print(f"VALIDATION FATAL ERROR: {exc}", file=sys.stderr)
+        return 1
 
-    fair_csv = spec_path.parent / 'fairing_xsec.csv'
-    if fair_csv.exists():
-        rows = list(csv.DictReader(fair_csv.open()))
-        xs = [float(r['x_loc_m']) for r in rows]
-        check(xs == sorted(xs) and len(xs) == len(set(xs)), f"{aid}: fairing x_loc_m not strictly increasing")
-        for r in rows:
-            h_above = float(r['height_above_crown_m'])
-            h_full = float(r['full_super_height_m'])
-            check(abs(h_full - 2.0 * h_above) < 1e-3, f"{aid}: fairing {r['station_id']} full_super_height_m ({h_full}) != 2 * height_above_crown_m ({2*h_above})")
+    failed = (not report.passed) or (args.strict and len(report.warnings) > 0)
 
-if ERRORS:
-    print("VALIDATION FAILED:")
-    for e in ERRORS:
-        print("  -", e)
-    sys.exit(1)
+    if args.json:
+        payload = {
+            "passed": not failed,
+            "airframes_checked": list(specs.keys()),
+            "errors": [
+                {
+                    "rule_id": i.rule_id,
+                    "airframe_id": i.airframe_id,
+                    "variant_id": i.variant_id,
+                    "message": i.message,
+                }
+                for i in report.errors
+            ],
+            "warnings": [
+                {
+                    "rule_id": i.rule_id,
+                    "airframe_id": i.airframe_id,
+                    "variant_id": i.variant_id,
+                    "message": i.message,
+                }
+                for i in report.warnings
+            ],
+        }
+        print(json.dumps(payload, indent=2))
+    else:
+        for warn in report.warnings:
+            loc = f"{warn.airframe_id}/{warn.variant_id}" if warn.variant_id else warn.airframe_id
+            print(f"WARNING [{warn.rule_id}] {loc}: {warn.message}")
+        if report.errors:
+            print("VALIDATION FAILED:")
+            for err in report.errors:
+                loc = f"{err.airframe_id}/{err.variant_id}" if err.variant_id else err.airframe_id
+                print(f"  - [{err.rule_id}] {loc}: {err.message}")
+        else:
+            print(
+                f"VALIDATION PASSED: verified {len(specs)} airframe(s) "
+                f"({sum(len(s.variants) for s in specs.values())} variants), "
+                f"{len(report.warnings)} warning(s)."
+            )
 
-print("VALIDATION PASSED: all airframe specs, ADG IV bounds, paths & XSec CSVs verified.")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

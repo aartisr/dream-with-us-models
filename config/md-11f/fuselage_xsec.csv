@@ -1,0 +1,11 @@
+station_id,x_loc_m,full_width_m,full_height_m,z_center_offset_m,top_tan_deg,bot_tan_deg,shape_type,super_m,source_type,notes
+XSec_0,0.000,0.060,0.060,-0.350,88,88,Point,2.00,conceptual_parametric,Radome stagnation tip
+XSec_1,2.800,3.400,3.200,-0.220,24,20,Ellipse,2.00,conceptual_parametric,Weather radome bulkhead
+XSec_2,6.800,5.450,5.400,-0.040,14,10,SuperEllipse,2.08,conceptual_parametric,Flight deck crown transition
+XSec_3,11.400,6.020,6.020,0.000,0,0,Ellipse,2.00,published_macro_dim_conceptual_station,Constant 6.02 m circular barrel start
+XSec_4,19.800,6.020,6.020,0.000,0,0,Ellipse,2.00,published_macro_dim_conceptual_station,Fwd main-deck pallet bay
+XSec_5,28.500,6.020,6.020,0.000,0,0,Ellipse,2.00,published_macro_dim_conceptual_station,Mid wing-box bay
+XSec_6,37.500,6.020,6.020,0.000,0,0,Ellipse,2.00,published_macro_dim_conceptual_station,Aft wing-to-body fairing
+XSec_7,46.800,6.020,6.020,0.000,0,-3,Ellipse,2.00,published_macro_dim_conceptual_station,Constant barrel aft termination
+XSec_8,54.400,3.850,4.250,0.650,-6,-14,Ellipse,2.00,conceptual_parametric,Aft pressure bulkhead taper
+XSec_9,61.620,0.720,0.820,1.200,-8,-18,Ellipse,2.00,conceptual_parametric,APU exhaust cone tip

@@ -6,14 +6,16 @@ if ! command -v vspscript >/dev/null 2>&1; then
   exit 1
 fi
 
-SCRIPTS=(
-  "models/build_boeing_767_300.vspscript"
-  "models/build_apex_lng.vspscript"
-  "models/build_airbus_a300_600f.vspscript"
-  "models/build_apex_lng_a300_600f.vspscript"
-  "models/build_mcdonnell_douglas_md11f.vspscript"
-  "models/build_apex_lng_md11f.vspscript"
-)
+python3 scripts/sync_scripts.py
+
+mapfile -t SCRIPTS < <(python3 -c "
+from pathlib import Path
+from dwu_models.config_loader import ConfigLoader
+root = Path('.').resolve()
+for spec in ConfigLoader(root).load_all().values():
+    for v in spec.variants.values():
+        print(v.vspscript_path.relative_to(root).as_posix())
+")
 
 for s in "${SCRIPTS[@]}"; do
   echo ">>> Running vspscript -script $s"
@@ -21,4 +23,4 @@ for s in "${SCRIPTS[@]}"; do
 done
 
 python3 scripts/export_aero_bundle.py
-echo "Done. All 6 models rebuilt and dist/aero_bundle.json exported."
+echo "Done. All ${#SCRIPTS[@]} models rebuilt and dist/aero_bundle.json exported."

@@ -19,14 +19,194 @@
     "mach": 0.8,
     "altitude_m": 11278,
     "vinf_m_s": 236.1,
-    "aoa_deg": [
-      -2,
-      0,
-      2,
-      4,
-      6,
-      8,
-      10
-    ]
+    "aoa_deg": [-2, 0, 2, 4, 6, 8, 10]
+  },
+  "geometry": {
+    "fuselages": {
+      "main": {
+        "name": "Fuselage_MD11F",
+        "role": "fuselage",
+        "length_m": 61.62,
+        "stations_csv": "fuselage_xsec.csv",
+        "tess_u": 32,
+        "tess_w": 28
+      }
+    },
+    "wings": {
+      "main_wing": {
+        "name": "Main_Wing_MD11F",
+        "role": "main_wing",
+        "parent": "Fuselage_MD11F",
+        "symmetry": "XZ",
+        "transform": { "x_m": 21.8, "z_m": -1.15 },
+        "sections": [
+          {
+            "span_m": 8.446,
+            "root_chord_m": 10.65,
+            "tip_chord_m": 7.45,
+            "sweep_deg": 35.0,
+            "sweep_location": 0.25,
+            "dihedral_deg": 6.0,
+            "twist_deg": 2.0,
+            "root_camber": 0.02,
+            "root_thick_chord": 0.14,
+            "tip_camber": 0.02,
+            "tip_thick_chord": 0.115
+          },
+          {
+            "span_m": 17.144,
+            "root_chord_m": 7.45,
+            "tip_chord_m": 2.65,
+            "sweep_deg": 35.0,
+            "sweep_location": 0.25,
+            "dihedral_deg": 6.0,
+            "twist_deg": -2.5,
+            "tip_camber": 0.015,
+            "tip_thick_chord": 0.095
+          },
+          {
+            "span_m": 2.6,
+            "root_chord_m": 2.65,
+            "tip_chord_m": 1.1,
+            "sweep_deg": 38.0,
+            "sweep_location": 0.25,
+            "dihedral_deg": 78.0,
+            "twist_deg": 0.0,
+            "tip_camber": 0.0,
+            "tip_thick_chord": 0.08
+          }
+        ]
+      },
+      "hstab": {
+        "name": "Horizontal_Stabilizer_MD11",
+        "role": "hstab",
+        "parent": "Fuselage_MD11F",
+        "symmetry": "XZ",
+        "transform": { "x_m": 52.8, "z_m": 1.05 },
+        "sections": [
+          {
+            "span_m": 10.76,
+            "root_chord_m": 5.2,
+            "tip_chord_m": 1.95,
+            "sweep_deg": 33.0,
+            "sweep_location": 0.25,
+            "dihedral_deg": 8.0,
+            "twist_deg": 0.0,
+            "root_thick_chord": 0.1,
+            "tip_thick_chord": 0.09
+          }
+        ]
+      },
+      "vstab": {
+        "name": "Vertical_Stabilizer_MD11",
+        "role": "vstab",
+        "parent": "Fuselage_MD11F",
+        "symmetry": "NONE",
+        "transform": { "x_m": 49.0, "z_m": 2.25, "x_rot_deg": 90.0 },
+        "sections": [
+          {
+            "span_m": 12.34,
+            "root_chord_m": 9.6,
+            "tip_chord_m": 3.35,
+            "sweep_deg": 36.0,
+            "sweep_location": 0.25,
+            "dihedral_deg": 0.0,
+            "twist_deg": 0.0,
+            "root_thick_chord": 0.115,
+            "tip_thick_chord": 0.09
+          }
+        ]
+      }
+    },
+    "pods": {
+      "wing_nacelles": {
+        "name": "Nacelles_CF6_80C2_Wing_Pair",
+        "role": "nacelle",
+        "parent": "Main_Wing_MD11F",
+        "symmetry": "XZ",
+        "transform": { "x_m": 24.4, "y_m": 9.3, "z_m": -2.15 },
+        "length_m": 4.65,
+        "diameter_m": 2.67,
+        "fine_ratio": 3.483
+      },
+      "tail_nacelle": {
+        "name": "Nacelle_CF6_80C2_Tail_No2",
+        "role": "nacelle",
+        "parent": "Vertical_Stabilizer_MD11",
+        "symmetry": "NONE",
+        "transform": { "x_m": 49.6, "y_m": 0.0, "z_m": 5.45 },
+        "length_m": 8.4,
+        "diameter_m": 2.67,
+        "fine_ratio": 6.292
+      }
+    }
+  },
+  "variants": {
+    "clean": {
+      "model_prefix": "McDonnell_Douglas_MD-11F_Baseline",
+      "vsp3_path": "models/McDonnell_Douglas_MD-11F_Baseline.vsp3",
+      "vspscript_path": "models/build_mcdonnell_douglas_md11f.vspscript",
+      "python_script_path": "models/build_mcdonnell_douglas_md11f_vsp.py",
+      "vspaero": {
+        "sref_m2": 335.8,
+        "bref_m": 51.97,
+        "cref_m": 7.1,
+        "xcg_m": 27.9
+      }
+    },
+    "lng": {
+      "model_prefix": "APEX-LNG_MD-11F",
+      "vsp3_path": "models/APEX-LNG_MD-11F.vsp3",
+      "vspscript_path": "models/build_apex_lng_md11f.vspscript",
+      "python_script_path": "models/build_apex_lng_md11f_vsp.py",
+      "geometry_overrides": {
+        "fuselages": {
+          "main": {
+            "name": "Fuselage_MD11F_APEX_LNG"
+          }
+        },
+        "wings": {
+          "main_wing": {
+            "name": "Main_Wing_MD11F_APEX_LNG",
+            "parent": "Fuselage_MD11F_APEX_LNG"
+          },
+          "hstab": {
+            "parent": "Fuselage_MD11F_APEX_LNG"
+          },
+          "vstab": {
+            "parent": "Fuselage_MD11F_APEX_LNG"
+          }
+        },
+        "pods": {
+          "cryo_vessels": {
+            "name": "LNG_Vessels_Twin_Internal_AlLi2195",
+            "role": "cryo_vessel",
+            "parent": "Fuselage_MD11F_APEX_LNG",
+            "symmetry": "XZ",
+            "transform": { "x_m": 35.0, "y_m": 1.18, "z_m": 0.75 },
+            "length_m": 11.8,
+            "diameter_m": 2.15,
+            "fine_ratio": 10.977
+          },
+          "wing_nacelles": {
+            "parent": "Main_Wing_MD11F_APEX_LNG",
+            "length_m": 4.9,
+            "diameter_m": 2.72,
+            "fine_ratio": 3.603
+          },
+          "tail_nacelle": {
+            "length_m": 8.65,
+            "diameter_m": 2.72,
+            "fine_ratio": 6.36
+          }
+        }
+      },
+      "vspaero": {
+        "sref_m2": 335.8,
+        "bref_m": 51.98,
+        "cref_m": 7.1,
+        "xcg_m": 27.9
+      }
+    }
   }
 }

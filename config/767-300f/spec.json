@@ -26,14 +26,264 @@
     "mach": 0.8,
     "altitude_m": 11278,
     "vinf_m_s": 236.1,
-    "aoa_deg": [
-      -2,
-      0,
-      2,
-      4,
-      6,
-      8,
-      10
-    ]
+    "aoa_deg": [-2, 0, 2, 4, 6, 8, 10]
+  },
+  "geometry": {
+    "fuselages": {
+      "main": {
+        "name": "Fuselage_767_300",
+        "role": "fuselage",
+        "length_m": 54.94,
+        "stations_csv": "fuselage_xsec.csv",
+        "tess_u": 32,
+        "tess_w": 28
+      }
+    },
+    "wings": {
+      "main_wing": {
+        "name": "Main_Wing_767_300",
+        "role": "main_wing",
+        "parent": "Fuselage_767_300",
+        "symmetry": "XZ",
+        "transform": { "x_m": 19.2, "z_m": -0.95 },
+        "sections": [
+          {
+            "span_m": 7.642,
+            "root_chord_m": 9.85,
+            "tip_chord_m": 7.05,
+            "sweep_deg": 31.5,
+            "sweep_location": 0.0,
+            "dihedral_deg": 6.0,
+            "twist_deg": 2.0,
+            "root_camber": 0.02,
+            "root_thick_chord": 0.14,
+            "tip_camber": 0.02,
+            "tip_thick_chord": 0.12
+          },
+          {
+            "span_m": 16.274,
+            "root_chord_m": 7.05,
+            "tip_chord_m": 2.5,
+            "sweep_deg": 31.5,
+            "sweep_location": 0.0,
+            "dihedral_deg": 6.0,
+            "twist_deg": -2.5,
+            "tip_camber": 0.015,
+            "tip_thick_chord": 0.1
+          }
+        ]
+      },
+      "hstab": {
+        "name": "Horizontal_Stabilizer_767",
+        "role": "hstab",
+        "parent": "Fuselage_767_300",
+        "symmetry": "XZ",
+        "transform": { "x_m": 46.2, "z_m": 0.95 },
+        "sections": [
+          {
+            "span_m": 9.401,
+            "root_chord_m": 4.9,
+            "tip_chord_m": 1.85,
+            "sweep_deg": 31.5,
+            "sweep_location": 0.0,
+            "dihedral_deg": 8.0,
+            "twist_deg": 0.0,
+            "root_thick_chord": 0.1,
+            "tip_thick_chord": 0.09
+          }
+        ]
+      },
+      "vstab": {
+        "name": "Vertical_Stabilizer_767",
+        "role": "vstab",
+        "parent": "Fuselage_767_300",
+        "symmetry": "NONE",
+        "transform": { "x_m": 43.2, "z_m": 1.95, "x_rot_deg": 90.0 },
+        "sections": [
+          {
+            "span_m": 11.195,
+            "root_chord_m": 8.6,
+            "tip_chord_m": 2.8,
+            "sweep_deg": 34.0,
+            "sweep_location": 0.0,
+            "dihedral_deg": 0.0,
+            "twist_deg": 0.0,
+            "root_thick_chord": 0.11,
+            "tip_thick_chord": 0.09
+          }
+        ]
+      }
+    },
+    "pods": {
+      "wing_nacelles": {
+        "name": "Nacelles_CF6_80C2_Twin",
+        "role": "nacelle",
+        "parent": "Main_Wing_767_300",
+        "symmetry": "XZ",
+        "transform": { "x_m": 20.5, "y_m": 7.8, "z_m": -1.95 },
+        "length_m": 4.65,
+        "diameter_m": 2.67,
+        "fine_ratio": 3.483
+      }
+    }
+  },
+  "variants": {
+    "clean": {
+      "model_prefix": "Boeing_767-300_Baseline",
+      "vsp3_path": "models/Boeing_767-300_Baseline.vsp3",
+      "vspscript_path": "models/build_boeing_767_300.vspscript",
+      "python_script_path": "models/build_boeing_767_300_vsp.py",
+      "geometry_overrides": {
+        "fuselages": {
+          "main": {
+            "station_overrides": {
+              "XSec_8": { "x_loc_m": 48.04 },
+              "XSec_9": { "x_loc_m": 54.94 }
+            }
+          }
+        }
+      },
+      "vspaero": {
+        "sref_m2": 283.3,
+        "bref_m": 47.57,
+        "cref_m": 6.35,
+        "xcg_m": 24.61
+      }
+    },
+    "lng": {
+      "model_prefix": "APEX-LNG_ADG_IV",
+      "vsp3_path": "models/APEX-LNG_ADG_IV.vsp3",
+      "vspscript_path": "models/build_apex_lng.vspscript",
+      "python_script_path": "models/build_apex_lng_vsp.py",
+      "geometry_overrides": {
+        "fuselages": {
+          "main": {
+            "name": "Fuselage_ADG_IV",
+            "length_m": 54.9
+          },
+          "dorsal_fairing": {
+            "name": "Dorsal_Conformal_Spine_Fairing",
+            "role": "fairing",
+            "parent": "Fuselage_ADG_IV",
+            "length_m": 28.6,
+            "transform": { "x_m": 11.4, "z_m": 2.565 },
+            "tess_u": 28,
+            "tess_w": 24,
+            "stations": [
+              { "station_id": "D_0", "x_loc_m": 0.0,  "z_center_offset_m": 0.000, "z_offset_mode": "direct_fraction", "full_width_m": 0.70, "full_height_m": 0.20, "shape_type": "Ellipse",      "super_m": 2.0 },
+              { "station_id": "D_1", "x_loc_m": 3.4,  "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.10, "full_height_m": 2.30, "shape_type": "SuperEllipse", "super_m": 2.4 },
+              { "station_id": "D_2", "x_loc_m": 8.2,  "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.56, "shape_type": "SuperEllipse", "super_m": 2.6 },
+              { "station_id": "D_3", "x_loc_m": 14.0, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.64, "shape_type": "SuperEllipse", "super_m": 2.6 },
+              { "station_id": "D_4", "x_loc_m": 19.8, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.56, "shape_type": "SuperEllipse", "super_m": 2.6 },
+              { "station_id": "D_5", "x_loc_m": 24.8, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.05, "full_height_m": 2.24, "shape_type": "SuperEllipse", "super_m": 2.4 },
+              { "station_id": "D_6", "x_loc_m": 28.6, "z_center_offset_m": 0.000, "z_offset_mode": "direct_fraction", "full_width_m": 0.65, "full_height_m": 0.16, "shape_type": "Ellipse",      "super_m": 2.0 }
+            ]
+          }
+        },
+        "wings": {
+          "main_wing": {
+            "name": "Main_Wing_ADG_IV",
+            "parent": "Fuselage_ADG_IV",
+            "sections": [
+              {
+                "span_m": 7.642,
+                "root_chord_m": 9.85,
+                "tip_chord_m": 7.05,
+                "sweep_deg": 31.5,
+                "sweep_location": 0.0,
+                "dihedral_deg": 6.0,
+                "twist_deg": 2.0,
+                "root_camber": 0.02,
+                "root_thick_chord": 0.14,
+                "tip_camber": 0.02,
+                "tip_thick_chord": 0.12
+              },
+              {
+                "span_m": 16.289,
+                "root_chord_m": 7.05,
+                "tip_chord_m": 2.5,
+                "sweep_deg": 31.5,
+                "sweep_location": 0.0,
+                "dihedral_deg": 6.0,
+                "twist_deg": -2.5,
+                "tip_camber": 0.015,
+                "tip_thick_chord": 0.1
+              }
+            ],
+            "extra_sections": [
+              {
+                "span_m": 2.2,
+                "root_chord_m": 2.5,
+                "tip_chord_m": 1.05,
+                "sweep_deg": 36.0,
+                "sweep_location": 0.0,
+                "dihedral_deg": 78.0,
+                "twist_deg": 0.0,
+                "tip_camber": 0.0,
+                "tip_thick_chord": 0.08
+              }
+            ]
+          },
+          "hstab": {
+            "name": "Horizontal_Stabilizer",
+            "parent": "Fuselage_ADG_IV",
+            "sections": [
+              {
+                "span_m": 9.391,
+                "root_chord_m": 4.9,
+                "tip_chord_m": 1.85,
+                "sweep_deg": 31.5,
+                "sweep_location": 0.0,
+                "dihedral_deg": 8.0,
+                "twist_deg": 0.0,
+                "root_thick_chord": 0.1,
+                "tip_thick_chord": 0.09
+              }
+            ]
+          },
+          "vstab": {
+            "name": "Vertical_Stabilizer",
+            "parent": "Fuselage_ADG_IV",
+            "sections": [
+              {
+                "span_m": 11.2,
+                "root_chord_m": 8.6,
+                "tip_chord_m": 2.8,
+                "sweep_deg": 34.0,
+                "sweep_location": 0.0,
+                "dihedral_deg": 0.0,
+                "twist_deg": 0.0,
+                "root_thick_chord": 0.11,
+                "tip_thick_chord": 0.09
+              }
+            ]
+          }
+        },
+        "pods": {
+          "cryo_vessel": {
+            "name": "LNG_Vessel_AlLi2195_92mm_MLI",
+            "role": "cryo_vessel",
+            "parent": "Dorsal_Conformal_Spine_Fairing",
+            "symmetry": "NONE",
+            "transform": { "x_m": 14.2, "z_m": 2.71 },
+            "length_m": 23.0,
+            "diameter_m": 2.3,
+            "fine_ratio": 20.0
+          },
+          "wing_nacelles": {
+            "parent": "Main_Wing_ADG_IV",
+            "length_m": 4.9,
+            "diameter_m": 2.72,
+            "fine_ratio": 3.603
+          }
+        }
+      },
+      "vspaero": {
+        "sref_m2": 283.3,
+        "bref_m": 47.6,
+        "cref_m": 6.35,
+        "xcg_m": 24.61
+      }
+    }
   }
 }

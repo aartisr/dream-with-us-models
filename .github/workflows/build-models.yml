@@ -1,4 +1,4 @@
-name: Validate Configs & Export Aero Bundle
+name: Validate Configs, Sync Scripts, Test & Export Aero Bundle
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       openvsp_url:
-        description: "Optional OpenVSP 3.57.1 Ubuntu zip URL to rebuild .vsp3 & VSPAERO"
+        description: "Optional OpenVSP 3.57.1 Ubuntu package URL to rebuild .vsp3 & VSPAERO"
         required: false
         default: ""
 
@@ -16,29 +16,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
       - name: Validate airframe configs & XSec CSVs
-        run: python3 scripts/validate_configs.py
-
+        run: python3 scripts/validate_configs.py --strict
+      - name: Verify .vspscript files match config/
+        run: python3 scripts/sync_scripts.py --check
+      - name: Run Python unit & integration tests
+        run: python3 -m unittest discover -s tests -v
       - name: Optional OpenVSP headless rebuild
         if: ${{ github.event.inputs.openvsp_url != '' }}
         env:
           OPENVSP_URL: ${{ github.event.inputs.openvsp_url }}
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends unzip xvfb libgl1 libglu1-mesa libgomp1
-          curl -fsSL "$OPENVSP_URL" -o /tmp/openvsp.zip
+          curl -fsSL "$OPENVSP_URL" -o /tmp/openvsp.pkg
           sudo mkdir -p /opt/openvsp
-          sudo unzip -q /tmp/openvsp.zip -d /opt/openvsp
+          if file /tmp/openvsp.pkg | grep -qi debian; then
+            sudo dpkg -x /tmp/openvsp.pkg /opt/openvsp
+          else
+            sudo unzip -q /tmp/openvsp.pkg -d /opt/openvsp
+          fi
           export PATH="$(dirname $(find /opt/openvsp -name vspscript -type f | head -n1)):$PATH"
           xvfb-run -a ./scripts/run_all.sh
-
       - name: Export dist/aero_bundle.json
         run: python3 scripts/export_aero_bundle.py
-
       - name: Upload aero_bundle.json artifact
         uses: actions/upload-artifact@v4
         with:

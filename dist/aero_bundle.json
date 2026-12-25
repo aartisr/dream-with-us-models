@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-25T15:02:21.218029+00:00",
+  "generated_at": "2026-12-25T16:25:34.898302+00:00",
   "openvsp_version": "3.57.1",
   "notes": "Parsed verbatim from models/*_CompGeom.csv, *_ParasiteBuildUp.csv, and *.polar (Mach 0.80 thin-surface VLM). Potential VLM omits transonic wave drag & fairing interference Q>1.",
   "airframes": {
