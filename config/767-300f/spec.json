@@ -1,0 +1,39 @@
+{
+  "id": "767-300f",
+  "name": "Boeing 767-300F",
+  "baseline_vsp3": "models/Boeing_767-300_Baseline.vsp3",
+  "lng_vsp3": "models/APEX-LNG_ADG_IV.vsp3",
+  "baseline_script": "models/build_boeing_767_300.vspscript",
+  "lng_script": "models/build_apex_lng.vspscript",
+  "tank_architecture": "dorsal_conformal_spine",
+  "published_macro_dims": {
+    "fuselage_length_m": 54.94,
+    "fuselage_width_m": 5.03,
+    "fuselage_height_m": 5.41,
+    "wingspan_clean_m": 47.57,
+    "wingspan_adg_iv_limit_m": 52.12,
+    "tail_height_m": 15.85,
+    "source": "Boeing 767 Freighter Airport Planning / Specs; FAA TCDS A1NM; FAA AC 150/5300-13B"
+  },
+  "lng_vessel_in_vsp3": {
+    "fairing_length_m": 28.6,
+    "vessel_length_m": 23.0,
+    "vessel_diameter_m": 2.3,
+    "mli_thickness_mm": 92,
+    "consistency_note": "Flagged: current .vspscript models 28.6 m fairing / 92 mm MLI pod; downstream notebook prose uses 27.6 m / 58 mm MLI conceptual sizing. Reconcile before design freeze."
+  },
+  "vspaero_conditions": {
+    "mach": 0.8,
+    "altitude_m": 11278,
+    "vinf_m_s": 236.1,
+    "aoa_deg": [
+      -2,
+      0,
+      2,
+      4,
+      6,
+      8,
+      10
+    ]
+  }
+}

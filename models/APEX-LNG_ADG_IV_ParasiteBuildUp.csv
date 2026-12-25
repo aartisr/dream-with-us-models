@@ -1,0 +1,25 @@
+PARASITE DRAG BUILD UP DATA 
+
+Mach, Altitude (m), Vinf (m/s), S_ref (m^2)
+0.800143, 11278.000000, 236.100000, 292.520000 
+
+Temp (F), Pressure (lbf/ft^2), Density (kg/m^3) 
+-69.700000, 452.406933, 0.348303 
+
+Lam Cf Eqn, Turb Cf Eqn 
+Laminar Blasius, Compressible Schlichting 
+
+Component Name,S_wet (m^2),L_ref (m),t/c or d/l,FF,FF Eqn Type,Re,% Lam,Cf,Q (Interference Factor),f (m^2),Cd,% Total 
+Fuselage_ADG_IV,649.249846, 54.921176, 10.273761,1.052006, Hoerner Streamlined Body,317696105.092902, 0.000000,0.001819, 1.000000,1.242440, 0.004247, 29.241824 
+Dorsal_Conformal_Spine_Fairing,156.024265, 28.600011, 9.346393,1.061070, Hoerner Streamlined Body,165439137.701679, 0.000000,0.001985, 1.000000,0.328673, 0.001124, 7.735576 
+LNG_Vessel_AlLi2195_92mm_MLI,0.000000, 23.000000, 10.540107,1.049813, Hoerner Streamlined Body,133045409.559736, 0.000000,0.002046, 1.000000,0.000000, 0.000000, 0.000000 
+Main_Wing_ADG_IV,505.835416, 6.545350, 0.119896,1.252190, Hoerner,37862123.010974, 0.000000,0.002448, 1.000000,1.550278, 0.005300, 36.487027 
+Nacelles_CF6_80C2_Twin,65.628103, 4.900000, 1.898800,2.595780, Hoerner Streamlined Body,28344456.819248, 0.000000,0.002556, 1.000000,0.435346, 0.001488, 10.246221 
+Horizontal_Stabilizer,101.335006, 3.604691, 0.095780,1.196610, Hoerner,20851636.437602, 0.000000,0.002677, 1.000000,0.324651, 0.001110, 7.640915 
+Vertical_Stabilizer,123.074271, 6.191813, 0.101724,1.209873, Hoerner,35817055.591622, 0.000000,0.002468, 1.000000,0.367459, 0.001256, 8.648437 
+
+Excrescences, Type, Input
+
+ , , , , , , , , , Geometry Sub-Total:, 4.248847, 0.014525, 100.000000 
+ , , , , , , , , , Excrescence Sub-Total:, 0.000000, 0.000000, 0.000000 
+ , , , , , , , , , Totals:, 4.248847, 0.014525, 100.000000 

@@ -1,0 +1,206 @@
+// ============================================================================
+// Baseline Airbus A300-600F — Native OpenVSP 3.x AngelScript Builder
+// Alternative ADG IV Widebody Twin-CF6-80C2 Freighter Baseline (for DwU Trade Study)
+// Units: meters (X aft from radome tip, Y starboard, Z up from centerline)
+//
+// Key verified dimensions:
+//   LOA = 54.08 m (177 ft 5 in) | Fuselage Ø = 5.64 m (18 ft 6 in)
+//   Wingspan = 44.84 m (147 ft 1 in) | Wing Area ≈ 260.0 m² | 28° c/4 sweep
+//   HStab span = 16.26 m (53 ft 4 in) | Overall tail height = 16.54 m (54 ft 3 in)
+//   Powerplant: 2 x GE CF6-80C2 (4.65 m x Ø 2.67 m nacelles)
+//
+// Usage: vspscript -script models/build_airbus_a300_600f.vspscript
+// Output: models/Airbus_A300-600F_Baseline.vsp3
+// ============================================================================
+
+void setFuseStation( string xsec_surf, int idx, double x_pct, double z_pct,
+                     double width, double height, int shape_type, double super_n )
+{
+    string xsec = GetXSec( xsec_surf, idx );
+    SetParmVal( GetXSecParm( xsec, "XLocPercent" ), x_pct );
+    SetParmVal( GetXSecParm( xsec, "ZLocPercent" ), z_pct );
+
+    if ( shape_type == XS_POINT )
+    {
+        ChangeXSecShape( xsec_surf, idx, XS_POINT );
+    }
+    else if ( shape_type == XS_SUPER_ELLIPSE )
+    {
+        ChangeXSecShape( xsec_surf, idx, XS_SUPER_ELLIPSE );
+        xsec = GetXSec( xsec_surf, idx );
+        SetParmVal( GetXSecParm( xsec, "Super_Width" ), width );
+        SetParmVal( GetXSecParm( xsec, "Super_Height" ), height );
+        SetParmVal( GetXSecParm( xsec, "Super_M" ), super_n );
+        SetParmVal( GetXSecParm( xsec, "Super_N" ), super_n );
+    }
+    else
+    {
+        ChangeXSecShape( xsec_surf, idx, XS_ELLIPSE );
+        xsec = GetXSec( xsec_surf, idx );
+        SetParmVal( GetXSecParm( xsec, "Ellipse_Width" ), width );
+        SetParmVal( GetXSecParm( xsec, "Ellipse_Height" ), height );
+    }
+}
+
+void main()
+{
+    Print( "=== Building Baseline Airbus A300-600F OpenVSP Model ===\n" );
+    ClearVSPModel();
+
+    double fuse_len = 54.08; // 177 ft 5 in
+    double fuse_dia = 5.64;  // 18 ft 6 in circular cross-section
+
+    // ------------------------------------------------------------------------
+    // 1. MAIN FUSELAGE (LOA = 54.08 m, Ø 5.64 m barrel, z = -2.82..+2.82 m)
+    // ------------------------------------------------------------------------
+    string fuse_id = AddGeom( "FUSELAGE", "" );
+    SetGeomName( fuse_id, "Fuselage_A300_600F" );
+    SetParmVal( fuse_id, "Length", "Design", fuse_len );
+
+    string fuse_surf = GetXSecSurf( fuse_id, 0 );
+    while ( GetNumXSec( fuse_surf ) < 10 )
+    {
+        InsertXSec( fuse_id, 2, XS_SUPER_ELLIPSE );
+    }
+
+    setFuseStation( fuse_surf, 0,  0.00 / fuse_len, -0.40 / fuse_len, 0.06,     0.06,     XS_POINT,         2.0 );
+    setFuseStation( fuse_surf, 1,  2.50 / fuse_len, -0.25 / fuse_len, 3.20,     3.00,     XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 2,  6.10 / fuse_len, -0.05 / fuse_len, 5.15,     5.10,     XS_SUPER_ELLIPSE, 2.1 );
+    setFuseStation( fuse_surf, 3, 10.20 / fuse_len,  0.00 / fuse_len, fuse_dia, fuse_dia, XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 4, 17.50 / fuse_len,  0.00 / fuse_len, fuse_dia, fuse_dia, XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 5, 24.00 / fuse_len,  0.00 / fuse_len, fuse_dia, fuse_dia, XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 6, 32.00 / fuse_len,  0.00 / fuse_len, fuse_dia, fuse_dia, XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 7, 40.40 / fuse_len,  0.00 / fuse_len, fuse_dia, fuse_dia, XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 8, 47.40 / fuse_len,  0.60 / fuse_len, 3.45,     3.80,     XS_ELLIPSE,       2.0 );
+    setFuseStation( fuse_surf, 9, 54.08 / fuse_len,  1.15 / fuse_len, 0.58,     0.64,     XS_ELLIPSE,       2.0 );
+
+    SetParmVal( fuse_id, "Tess_U", "Shape", 32 );
+    SetParmVal( fuse_id, "Tess_W", "Shape", 28 );
+
+    // ------------------------------------------------------------------------
+    // 2. MAIN WING — Airbus A300-600F (Span = 44.84 m, S_ref ≈ 260.0 m²)
+    //    28° quarter-chord sweep, 5.2° dihedral
+    //    Inboard:  dy = 7.40 m, Root = 9.80 m, Tip = 6.95 m -> 62.0 m² half
+    //    Outboard: dy = 15.02 m, Root = 6.95 m, Tip = 2.10 m -> 68.0 m² half
+    //    Full area = 2 * 130.0 = 260.0 m² (exact match to published A300-600F)
+    // ------------------------------------------------------------------------
+    string wing_id = AddGeom( "WING", fuse_id );
+    SetGeomName( wing_id, "Main_Wing_A300_600F" );
+    SetParmVal( wing_id, "X_Rel_Location", "XForm", 18.8 );
+    SetParmVal( wing_id, "Z_Rel_Location", "XForm", -1.15 );
+    SetParmVal( FindParm( wing_id, "Sym_Planar_Flag", "Sym" ), SYM_XZ );
+
+    InsertXSec( wing_id, 1, XS_FOUR_SERIES );
+    SetDriverGroup( wing_id, 1, SPAN_WSECT_DRIVER, ROOTC_WSECT_DRIVER, TIPC_WSECT_DRIVER );
+    SetDriverGroup( wing_id, 2, SPAN_WSECT_DRIVER, ROOTC_WSECT_DRIVER, TIPC_WSECT_DRIVER );
+    Update();
+
+    // Inboard panel (dy = 7.40 m -> arc span = 7.40 / cos(5.2°) = 7.431 m)
+    SetParmVal( wing_id, "Span",           "XSec_1", 7.431 );
+    SetParmVal( wing_id, "Root_Chord",     "XSec_1", 9.80 );
+    SetParmVal( wing_id, "Tip_Chord",      "XSec_1", 6.95 );
+    SetParmVal( wing_id, "Sweep",          "XSec_1", 28.0 );
+    SetParmVal( wing_id, "Sweep_Location", "XSec_1", 0.25 );
+    SetParmVal( wing_id, "Dihedral",       "XSec_1", 5.2 );
+    SetParmVal( wing_id, "Twist",          "XSec_1", 2.0 );
+    SetParmVal( wing_id, "Camber",         "XSecCurve_0", 0.02 );
+    SetParmVal( wing_id, "ThickChord",     "XSecCurve_0", 0.145 );
+    SetParmVal( wing_id, "Camber",         "XSecCurve_1", 0.02 );
+    SetParmVal( wing_id, "ThickChord",     "XSecCurve_1", 0.12 );
+    Update();
+
+    // Outboard panel (dy = 15.02 m -> arc span = 15.02 / cos(5.2°) = 15.082 m)
+    SetParmVal( wing_id, "Span",           "XSec_2", 15.082 );
+    SetParmVal( wing_id, "Root_Chord",     "XSec_2", 6.95 );
+    SetParmVal( wing_id, "Tip_Chord",      "XSec_2", 2.10 );
+    SetParmVal( wing_id, "Sweep",          "XSec_2", 28.0 );
+    SetParmVal( wing_id, "Sweep_Location", "XSec_2", 0.25 );
+    SetParmVal( wing_id, "Dihedral",       "XSec_2", 5.2 );
+    SetParmVal( wing_id, "Twist",          "XSec_2", -2.5 );
+    SetParmVal( wing_id, "Camber",         "XSecCurve_2", 0.015 );
+    SetParmVal( wing_id, "ThickChord",     "XSecCurve_2", 0.105 );
+    Update();
+
+    // ------------------------------------------------------------------------
+    // 3. HORIZONTAL STABILIZER (Span = 16.26 m / 53 ft 4 in, A310/A300-600 tail)
+    // ------------------------------------------------------------------------
+    string hstab_id = AddGeom( "WING", fuse_id );
+    SetGeomName( hstab_id, "Horizontal_Stabilizer_A300" );
+    SetParmVal( hstab_id, "X_Rel_Location", "XForm", 45.2 );
+    SetParmVal( hstab_id, "Z_Rel_Location", "XForm", 1.15 );
+    SetParmVal( FindParm( hstab_id, "Sym_Planar_Flag", "Sym" ), SYM_XZ );
+    SetDriverGroup( hstab_id, 1, SPAN_WSECT_DRIVER, ROOTC_WSECT_DRIVER, TIPC_WSECT_DRIVER );
+    Update();
+    // Projected half-span = 8.13 m -> arc span = 8.13 / cos(6°) = 8.175 m
+    SetParmVal( hstab_id, "Span",           "XSec_1", 8.175 );
+    SetParmVal( hstab_id, "Root_Chord",     "XSec_1", 4.65 );
+    SetParmVal( hstab_id, "Tip_Chord",      "XSec_1", 1.75 );
+    SetParmVal( hstab_id, "Sweep",          "XSec_1", 30.0 );
+    SetParmVal( hstab_id, "Sweep_Location", "XSec_1", 0.25 );
+    SetParmVal( hstab_id, "Dihedral",       "XSec_1", 6.0 );
+    SetParmVal( hstab_id, "ThickChord",     "XSecCurve_0", 0.10 );
+    SetParmVal( hstab_id, "ThickChord",     "XSecCurve_1", 0.09 );
+    Update();
+
+    // ------------------------------------------------------------------------
+    // 4. VERTICAL STABILIZER (Overall tail height = 16.54 m / 54 ft 3 in)
+    //    Belly z = -2.82 m -> tip z = 13.72 m => 16.54 m overall height
+    // ------------------------------------------------------------------------
+    string vstab_id = AddGeom( "WING", fuse_id );
+    SetGeomName( vstab_id, "Vertical_Stabilizer_A300" );
+    SetParmVal( vstab_id, "X_Rel_Location", "XForm", 42.4 );
+    SetParmVal( vstab_id, "Z_Rel_Location", "XForm", 2.05 );
+    SetParmVal( vstab_id, "X_Rel_Rotation", "XForm", 90.0 );
+    SetParmVal( FindParm( vstab_id, "Sym_Planar_Flag", "Sym" ), SYM_NONE );
+    SetDriverGroup( vstab_id, 1, SPAN_WSECT_DRIVER, ROOTC_WSECT_DRIVER, TIPC_WSECT_DRIVER );
+    Update();
+    SetParmVal( vstab_id, "Span",           "XSec_1", 11.67 ); // 2.05 + 11.67 = 13.72 m (16.54 m total)
+    SetParmVal( vstab_id, "Root_Chord",     "XSec_1", 8.80 );
+    SetParmVal( vstab_id, "Tip_Chord",      "XSec_1", 2.95 );
+    SetParmVal( vstab_id, "Sweep",          "XSec_1", 34.0 );
+    SetParmVal( vstab_id, "Sweep_Location", "XSec_1", 0.25 );
+    SetParmVal( vstab_id, "ThickChord",     "XSecCurve_0", 0.11 );
+    SetParmVal( vstab_id, "ThickChord",     "XSecCurve_1", 0.09 );
+    Update();
+
+    // ------------------------------------------------------------------------
+    // 5. TWIN GE CF6-80C2 NACELLES (y = ±7.8 m, Ø 2.67 m, L = 4.65 m)
+    //    OpenVSP Pod FineRatio = Length / Radius -> 4.65 / 1.335 = 3.483
+    // ------------------------------------------------------------------------
+    string nac_id = AddGeom( "POD", wing_id );
+    SetGeomName( nac_id, "Nacelles_CF6_80C2_Twin" );
+    SetParmVal( nac_id, "X_Rel_Location", "XForm", 20.1 );
+    SetParmVal( nac_id, "Y_Rel_Location", "XForm", 7.8 );
+    SetParmVal( nac_id, "Z_Rel_Location", "XForm", -2.15 );
+    SetParmVal( nac_id, "Length", "Design", 4.65 );
+    SetParmVal( nac_id, "FineRatio", "Design", 3.483 );
+    SetParmVal( FindParm( nac_id, "Sym_Planar_Flag", "Sym" ), SYM_XZ );
+
+    Update();
+
+    string out_file = "models/Airbus_A300-600F_Baseline.vsp3";
+    WriteVSPFile( out_file, SET_ALL );
+    Print( "Saved OpenVSP model: " + out_file + "\n" );
+    Print( "Main Wing TotalArea (m^2): " + GetParmVal( wing_id, "TotalArea", "WingGeom" ) + "\n" );
+    Print( "Main Wing TotalProjectedSpan (m): " + GetParmVal( wing_id, "TotalProjectedSpan", "WingGeom" ) + "\n" );
+    Print( "HStab TotalArea (m^2): " + GetParmVal( hstab_id, "TotalArea", "WingGeom" ) + "\n" );
+    Print( "HStab TotalProjectedSpan (m): " + GetParmVal( hstab_id, "TotalProjectedSpan", "WingGeom" ) + "\n" );
+    Print( "VStab TotalArea (m^2): " + GetParmVal( vstab_id, "TotalArea", "WingGeom" ) + "\n" );
+
+    string comp_id = ComputeCompGeom( SET_ALL, false, 0 );
+    string res_id = FindLatestResultsID( "Comp_Geom" );
+    if ( res_id != "" )
+    {
+        array<double> total_wet = GetDoubleResults( res_id, "Total_Wet_Area" );
+        array<double> total_theo = GetDoubleResults( res_id, "Total_Theo_Area" );
+        array<double> wet_vol = GetDoubleResults( res_id, "Total_Wet_Vol" );
+        if ( total_wet.length() > 0 )
+            Print( "CompGeom Total Wetted Area (m^2): " + total_wet[0] + "\n" );
+        if ( total_theo.length() > 0 )
+            Print( "CompGeom Total Theoretical Area (m^2): " + total_theo[0] + "\n" );
+        if ( wet_vol.length() > 0 )
+            Print( "CompGeom Total Wetted Volume (m^3): " + wet_vol[0] + "\n" );
+    }
+
+    Print( "=== Done. ===\n" );
+}

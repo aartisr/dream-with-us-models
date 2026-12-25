@@ -1,0 +1,29 @@
+...Comp Geom...
+6 Num Comps
+9 Total Num Meshes
+7264 Total Num Tris
+
+Theo_Area   Wet_Area   Theo_Vol    Wet_Vol  Name
+  972.303    944.816   1262.961   1240.449  Fuselage_MD11F 
+  689.275    571.109    194.344    162.758  Main_Wing_MD11F
+   30.742     30.742     14.260     14.260  Nacelles_CF6_80C2_Wing_Pair
+   30.742     30.742     14.260     14.260  Nacelles_CF6_80C2_Wing_Pair
+  157.151    121.739     19.400     15.190  Horizontal_Stabilizer_MD11
+  171.518    133.213     41.347     32.458  Vertical_Stabilizer_MD11
+   51.933     42.032     25.760     21.073  Nacelle_CF6_80C2_Tail_No2
+-------------------------------------------------
+ 2103.663   1874.391   1572.333   1500.448  Totals         
+
+Tag_Theo_Area   Tag_Wet_Area    Tag_Name
+      972.303        944.816    Fuselage_MD11F_S_Surf0
+      344.638        285.555    Main_Wing_MD11F_S_Surf0
+      344.638        285.555    Main_Wing_MD11F_S_Surf1
+       30.742         30.742    Nacelles_CF6_80C2_Wing_Pair_S_Surf0
+       30.742         30.742    Nacelles_CF6_80C2_Wing_Pair_S_Surf1
+       78.575         60.869    Horizontal_Stabilizer_MD11_S_Surf0
+       78.575         60.869    Horizontal_Stabilizer_MD11_S_Surf1
+      171.518        133.213    Vertical_Stabilizer_MD11_S_Surf0
+       51.933         42.032    Nacelle_CF6_80C2_Tail_No2_S_Surf0
+WARNING: 2 open meshes merged
+     Merged: Main_Wing_MD11F
+     Merged: Horizontal_Stabilizer_MD11

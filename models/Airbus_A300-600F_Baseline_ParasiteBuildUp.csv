@@ -1,0 +1,23 @@
+PARASITE DRAG BUILD UP DATA 
+
+Mach, Altitude (m), Vinf (m/s), S_ref (m^2)
+0.800143, 11278.000000, 236.100000, 260.960000 
+
+Temp (F), Pressure (lbf/ft^2), Density (kg/m^3) 
+-69.700000, 452.406933, 0.348303 
+
+Lam Cf Eqn, Turb Cf Eqn 
+Laminar Blasius, Compressible Schlichting 
+
+Component Name,S_wet (m^2),L_ref (m),t/c or d/l,FF,FF Eqn Type,Re,% Lam,Cf,Q (Interference Factor),f (m^2),Cd,% Total 
+Fuselage_A300_600F,771.184907, 54.102985, 9.623319,1.058101, Hoerner Streamlined Body,312963209.350150, 0.000000,0.001823, 1.000000,1.487272, 0.005699, 37.998970 
+Main_Wing_A300_600F,436.661542, 6.625583, 0.123566,1.261121, Hoerner,38326236.018093, 0.000000,0.002443, 1.000000,1.345395, 0.005156, 34.374095 
+Nacelles_CF6_80C2_Twin,61.483166, 4.650000, 1.835560,2.735028, Hoerner Streamlined Body,26898311.063164, 0.000000,0.002576, 1.000000,0.433131, 0.001660, 11.066267 
+Horizontal_Stabilizer_A300,78.705327, 3.419010, 0.095782,1.196614, Hoerner,19777549.616279, 0.000000,0.002699, 1.000000,0.254205, 0.000974, 6.494800 
+Vertical_Stabilizer_A300,132.491234, 6.360426, 0.101688,1.209792, Hoerner,36792409.559470, 0.000000,0.002458, 1.000000,0.393976, 0.001510, 10.065867 
+
+Excrescences, Type, Input
+
+ , , , , , , , , , Geometry Sub-Total:, 3.913980, 0.014998, 100.000000 
+ , , , , , , , , , Excrescence Sub-Total:, 0.000000, 0.000000, 0.000000 
+ , , , , , , , , , Totals:, 3.913980, 0.014998, 100.000000 

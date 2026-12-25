@@ -1,0 +1,46 @@
+name: Validate Configs & Export Aero Bundle
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      openvsp_url:
+        description: "Optional OpenVSP 3.57.1 Ubuntu zip URL to rebuild .vsp3 & VSPAERO"
+        required: false
+        default: ""
+
+jobs:
+  validate-and-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate airframe configs & XSec CSVs
+        run: python3 scripts/validate_configs.py
+
+      - name: Optional OpenVSP headless rebuild
+        if: ${{ github.event.inputs.openvsp_url != '' }}
+        env:
+          OPENVSP_URL: ${{ github.event.inputs.openvsp_url }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends unzip xvfb libgl1 libglu1-mesa libgomp1
+          curl -fsSL "$OPENVSP_URL" -o /tmp/openvsp.zip
+          sudo mkdir -p /opt/openvsp
+          sudo unzip -q /tmp/openvsp.zip -d /opt/openvsp
+          export PATH="$(dirname $(find /opt/openvsp -name vspscript -type f | head -n1)):$PATH"
+          xvfb-run -a ./scripts/run_all.sh
+
+      - name: Export dist/aero_bundle.json
+        run: python3 scripts/export_aero_bundle.py
+
+      - name: Upload aero_bundle.json artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apex-lng-aero-bundle
+          path: dist/aero_bundle.json

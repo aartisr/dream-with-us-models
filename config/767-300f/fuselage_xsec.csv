@@ -1,0 +1,11 @@
+station_id,x_loc_m,full_width_m,full_height_m,z_center_offset_m,top_tan_deg,bot_tan_deg,shape_type,super_m,source_type,notes
+XSec_0,0.000,0.060,0.060,-0.450,88,88,Point,2.00,conceptual_parametric,Radome stagnation tip
+XSec_1,2.600,2.850,2.650,-0.280,24,20,Ellipse,2.00,conceptual_parametric,Weather radome bulkhead
+XSec_2,6.200,4.600,4.680,-0.060,16,10,SuperEllipse,2.30,conceptual_parametric,Flight deck windshield crown
+XSec_3,10.400,5.030,5.410,0.000,0,0,SuperEllipse,2.35,published_macro_dim_conceptual_station,Fwd main-deck ULD door & constant barrel start
+XSec_4,16.800,5.030,5.410,0.000,0,0,SuperEllipse,2.35,published_macro_dim_conceptual_station,Fwd widebody PMC/LD-7 pallet bay
+XSec_5,22.800,5.030,5.410,0.000,0,0,SuperEllipse,2.35,published_macro_dim_conceptual_station,Wing box / LEMAC datum (22.8 m)
+XSec_6,31.600,5.030,5.410,0.000,0,0,SuperEllipse,2.35,published_macro_dim_conceptual_station,Aft wing-to-body fairing
+XSec_7,41.200,5.030,5.410,0.000,0,-3,SuperEllipse,2.35,published_macro_dim_conceptual_station,Constant barrel aft termination
+XSec_8,48.000,3.150,3.650,0.550,-6,-14,Ellipse,2.00,conceptual_parametric,Aft pressure bulkhead & empennage taper
+XSec_9,54.900,0.550,0.620,1.050,-8,-18,Ellipse,2.00,conceptual_parametric,APU exhaust cone tip

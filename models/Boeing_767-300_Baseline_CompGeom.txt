@@ -1,0 +1,27 @@
+...Comp Geom...
+5 Num Comps
+8 Total Num Meshes
+6352 Total Num Tris
+
+Theo_Area   Wet_Area   Theo_Vol    Wet_Vol  Name
+  756.367    733.334    862.755    845.830  Fuselage_767_300
+  584.629    491.226    160.580    136.432  Main_Wing_767_300
+   30.742     30.742     14.260     14.260  Nacelles_CF6_80C2_Twin
+   30.742     30.742     14.260     14.260  Nacelles_CF6_80C2_Twin
+  129.464    101.445     15.093     11.958  Horizontal_Stabilizer_767
+  136.154    122.992     28.311     25.860  Vertical_Stabilizer_767
+-------------------------------------------------
+ 1668.097   1510.480   1095.259   1048.602  Totals         
+
+Tag_Theo_Area   Tag_Wet_Area    Tag_Name
+      756.367        733.334    Fuselage_767_300_S_Surf0
+      292.314        245.613    Main_Wing_767_300_S_Surf0
+      292.314        245.613    Main_Wing_767_300_S_Surf1
+       30.742         30.742    Nacelles_CF6_80C2_Twin_S_Surf0
+       30.742         30.742    Nacelles_CF6_80C2_Twin_S_Surf1
+       64.732         50.723    Horizontal_Stabilizer_767_S_Surf0
+       64.732         50.723    Horizontal_Stabilizer_767_S_Surf1
+      136.154        122.992    Vertical_Stabilizer_767_S_Surf0
+WARNING: 2 open meshes merged
+     Merged: Main_Wing_767_300
+     Merged: Horizontal_Stabilizer_767

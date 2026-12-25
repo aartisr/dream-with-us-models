@@ -1,0 +1,8 @@
+station_id,x_loc_m,full_width_m,height_above_crown_m,full_super_height_m,crown_z_m,blend_angle_deg,crown_radius_factor,super_m,source_type,notes
+D_0,11.400,0.700,0.100,0.200,2.705,14,0.9,2.00,conceptual_parametric,Fwd tangent aero nose fillet
+D_1,14.800,3.100,1.150,2.300,2.705,4,0.76,2.40,conceptual_parametric,Cryo dome fwd endcap transition
+D_2,19.600,3.300,1.280,2.560,2.705,0,0.72,2.60,conceptual_parametric,Primary forward dorsal tank bay
+D_3,25.400,3.300,1.320,2.640,2.705,0,0.72,2.60,conceptual_parametric,Mid-spine tank & relief vent mast
+D_4,31.200,3.300,1.280,2.560,2.705,0,0.72,2.60,conceptual_parametric,Aft baffled tank compartment
+D_5,36.200,3.050,1.120,2.240,2.705,-5,0.76,2.40,conceptual_parametric,Cryo dome aft endcap transition
+D_6,40.000,0.650,0.080,0.160,2.705,-12,0.9,2.00,conceptual_parametric,Aft boundary-layer recovery tail
