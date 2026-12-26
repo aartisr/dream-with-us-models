@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import { Box, Download, LineChart } from 'lucide-react';
+import { BookOpen, Box, Download, LineChart } from 'lucide-react';
 
 interface HeaderBarProps {
   title: string;
@@ -13,6 +13,8 @@ interface HeaderBarProps {
 export function HeaderBar({ title, activeAirframe, onExportJson }: HeaderBarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isViewer = pathname === '/viewer';
+  const isGuide = pathname === '/guide';
+  const isExplorer = !isViewer && !isGuide;
 
   return (
     <header className="h-16 border-b border-slate-200 bg-white">
@@ -30,7 +32,7 @@ export function HeaderBar({ title, activeAirframe, onExportJson }: HeaderBarProp
             to="/"
             search={activeAirframe ? { airframe: activeAirframe } : {}}
             className={`inline-flex items-center gap-1.5 py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-              !isViewer
+              isExplorer
                 ? 'border-blue-600 font-medium text-slate-900'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
@@ -49,6 +51,18 @@ export function HeaderBar({ title, activeAirframe, onExportJson }: HeaderBarProp
           >
             <Box className="h-3.5 w-3.5" aria-hidden="true" />
             3D VSP3 Viewer
+          </Link>
+          <Link
+            to="/guide"
+            search={activeAirframe ? { airframe: activeAirframe } : {}}
+            className={`inline-flex items-center gap-1.5 py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              isGuide
+                ? 'border-blue-600 font-medium text-slate-900'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            Design Guide
           </Link>
         </nav>
 

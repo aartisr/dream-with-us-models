@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
+import type { MetricId } from '../data/metricGlossary';
+import { InfoExplainer } from './InfoExplainer';
 
 export interface TableColumn<T> {
   key: string;
-  header: string;
+  header: ReactNode;
+  metricId?: MetricId;
+  airframeId?: string;
   align?: 'left' | 'right';
   render: (row: T) => ReactNode;
   footer?: ReactNode;
@@ -17,7 +21,7 @@ interface DataTableProps<T> {
 }
 
 /**
- * Generic tabular-numeral data table with optional summary footer row.
+ * Generic tabular-numeral data table supporting interactive metric explainers on column headers.
  */
 export function DataTable<T>({
   columns,
@@ -38,11 +42,20 @@ export function DataTable<T>({
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`py-2 px-3 first:pl-0 last:pr-0 font-medium ${
+                className={`py-2.5 px-3 first:pl-0 last:pr-0 font-medium ${
                   col.align === 'right' ? 'text-right' : 'text-left'
                 }`}
               >
-                {col.header}
+                {col.metricId ? (
+                  <InfoExplainer
+                    metricId={col.metricId}
+                    label={typeof col.header === 'string' ? col.header : undefined}
+                    airframeId={col.airframeId}
+                    align={col.align === 'right' ? 'right' : 'left'}
+                  />
+                ) : (
+                  col.header
+                )}
               </th>
             ))}
           </tr>

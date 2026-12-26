@@ -11,6 +11,7 @@ import {
 import { HeaderBar } from './components/HeaderBar';
 import { aeroBundleQueryOptions } from './queries/aeroQueries';
 import { AeroExplorerPage } from './routes/AeroExplorerPage';
+import { EngineeringGuidePage } from './routes/EngineeringGuidePage';
 import { Vsp3ViewerPage } from './routes/Vsp3ViewerPage';
 
 interface ExplorerSearch {
@@ -20,6 +21,11 @@ interface ExplorerSearch {
 interface ViewerSearch {
   airframe?: string;
   variant?: 'lng' | 'clean';
+}
+
+interface GuideSearch {
+  topic?: string;
+  airframe?: string;
 }
 
 function RootLayout() {
@@ -62,7 +68,7 @@ const rootRoute = createRootRoute({
     <div className="mx-auto max-w-lg px-6 py-16 text-center space-y-4">
       <h1 className="text-lg font-semibold text-slate-900">Route Not Found</h1>
       <p className="text-sm text-slate-600">
-        Choose the Aero Explorer or the 3D VSP3 Viewer to inspect OpenVSP airframe models.
+        Choose the Aero Explorer, 3D VSP3 Viewer, or Design Guide to inspect OpenVSP airframe models.
       </p>
       <div className="flex justify-center gap-3">
         <Link
@@ -77,6 +83,12 @@ const rootRoute = createRootRoute({
           className="rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           3D VSP3 Viewer
+        </Link>
+        <Link
+          to="/guide"
+          className="rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Design Guide
         </Link>
       </div>
     </div>
@@ -102,7 +114,17 @@ const viewerRoute = createRoute({
   component: Vsp3ViewerPage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, viewerRoute]);
+const guideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/guide',
+  validateSearch: (raw: Record<string, unknown>): GuideSearch => ({
+    topic: typeof raw.topic === 'string' ? raw.topic : undefined,
+    airframe: typeof raw.airframe === 'string' ? raw.airframe : undefined,
+  }),
+  component: EngineeringGuidePage,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, viewerRoute, guideRoute]);
 
 export const router = createRouter({
   routeTree,

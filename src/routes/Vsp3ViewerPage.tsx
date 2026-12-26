@@ -12,6 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { InfoExplainer } from '../components/InfoExplainer';
 import { type CameraRequest, Vsp3ViewerCanvas } from '../components/Vsp3ViewerCanvas';
 import { aeroBundleQueryOptions, vsp3ModelQueryOptions } from '../queries/aeroQueries';
 import type { CameraPreset, DisplayMode, SelectedPartInfo } from '../three/vsp3Scene';
@@ -212,17 +213,32 @@ export function Vsp3ViewerPage() {
             </div>
 
             {selectedPartMetrics?.compGeom && (
-              <div className="font-mono tabular-nums text-blue-700">
-                Swet {formatMetric(selectedPartMetrics.compGeom.wet_area_m2, 1)} m²
-                <span className="mx-1.5 text-slate-300">|</span>
-                Vol {formatMetric(selectedPartMetrics.compGeom.wet_vol_m3, 1)} m³
+              <div className="flex items-center gap-2 font-mono tabular-nums text-blue-700">
+                <InfoExplainer
+                  metricId="compgeom_wet_area"
+                  label={`Swet ${formatMetric(selectedPartMetrics.compGeom.wet_area_m2, 1)} m²`}
+                  airframeId={selectedId}
+                  compact
+                />
+                <span className="text-slate-300">|</span>
+                <InfoExplainer
+                  metricId="compgeom_wet_vol"
+                  label={`Vol ${formatMetric(selectedPartMetrics.compGeom.wet_vol_m3, 1)} m³`}
+                  airframeId={selectedId}
+                  compact
+                />
               </div>
             )}
 
             {selectedPartMetrics?.parasite && (
-              <div className="font-mono tabular-nums text-slate-700">
-                CD0 {selectedPartMetrics.parasite.cd0.toFixed(5)} (
-                {selectedPartMetrics.parasite.pct_total.toFixed(1)}%)
+              <div className="flex items-center gap-1 font-mono tabular-nums text-slate-700">
+                <InfoExplainer
+                  metricId="cd0_form"
+                  label={`CD0 ${selectedPartMetrics.parasite.cd0.toFixed(5)} (${selectedPartMetrics.parasite.pct_total.toFixed(1)}%)`}
+                  airframeId={selectedId}
+                  align="right"
+                  compact
+                />
               </div>
             )}
 
@@ -300,6 +316,14 @@ export function Vsp3ViewerPage() {
                   void handleFileSelected(file);
                   e.target.value = '';
                 }}
+              />
+              <InfoExplainer
+                metricId="vsp3_cad"
+                label="What am I seeing?"
+                airframeId={selectedId}
+                align="right"
+                compact
+                className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0 mr-1"
               />
               <button
                 type="button"
