@@ -18,19 +18,25 @@ The repository includes a React + TypeScript + Vite **Aero Explorer** (`src/`) t
 
 ### Prerequisites
 
-- **Node.js 20+** and `npm`
+- **Node.js 20.19+ or 22.12+** and `npm` (`nvm install && nvm use` uses the version in `.nvmrc`)
 - **Python 3.11+** (only needed if regenerating `dist/aero_bundle.json` or running model/config validation)
 
 ### Run Locally
 
+Frontend dependencies are installed from the corporate Artifactory npm registry configured in `.npmrc`. The project also disables npm's registry-host replacement so Artifactory tarball paths are not duplicated. Keep any registry credentials in your user-level npm configuration; do not add them to this repository.
+
 ```bash
-# 1. Install frontend dependencies
+# 1. Select the supported Node version (when using nvm)
+nvm install
+nvm use
+
+# 2. Install frontend dependencies
 npm install
 
-# 2. (Optional) Ensure dist/aero_bundle.json is freshly exported from config/ and models/
+# 3. (Optional) Ensure dist/aero_bundle.json is freshly exported from config/ and models/
 make export
 
-# 3. Start the Vite development server on http://localhost:3000
+# 4. Start the Vite development server on http://localhost:3000
 npm run dev
 ```
 
