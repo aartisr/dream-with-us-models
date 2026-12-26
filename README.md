@@ -23,7 +23,7 @@ The repository includes a React + TypeScript + Vite **Aero Explorer** (`src/`) t
 
 ### Run Locally
 
-Frontend dependencies are installed from the corporate Artifactory npm registry configured in `.npmrc`. The project also disables npm's registry-host replacement so Artifactory tarball paths are not duplicated. Keep any registry credentials in your user-level npm configuration; do not add them to this repository.
+Frontend dependencies are locked to public npm tarballs so deployment builds do not need access to a private registry. For local development, you can use your private registry through a user-level npm configuration or a local `.npmrc`; the latter is ignored by Git and Vercel CLI. Keep registry credentials outside this repository.
 
 ```bash
 # 1. Select the supported Node version (when using nvm)
@@ -31,7 +31,7 @@ nvm install
 nvm use
 
 # 2. Install frontend dependencies
-npm install
+npm ci
 
 # 3. (Optional) Ensure dist/aero_bundle.json is freshly exported from config/ and models/
 make export
@@ -46,12 +46,18 @@ npm run dev
 # Type-check with TypeScript
 npm run lint
 
-# Build production bundle into dist/ (preserves dist/aero_bundle.json)
+# Build production bundle into dist/ (copies src/data/aero_bundle.json and .vsp3 models)
 npm run build
 
 # Serve the production build locally
 npm run preview
 ```
+
+### Deploy on Vercel
+
+Import this repository as a Vite project. The committed `vercel.json` runs `npm ci` and `npm run build`, serves `dist/`, and rewrites client routes such as `/viewer` and `/guide` to `index.html`. The build copies the data bundle and `.vsp3` models into `dist/`.
+
+Vercel uses Node.js 22 from `package.json`. No private npm registry setting or npm token is needed for this project. If an existing Vercel project has an `NPM_RC` setting that points to a private registry, remove that project setting before deploying.
 
 ## Geometry & OpenVSP Pipeline
 
