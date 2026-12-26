@@ -5,7 +5,7 @@ This document provides a line-by-line and parameter-by-parameter traceability re
 1. **What constitutes the Single Source of Truth** (two-tier authority model).
 2. **How every OpenVSP line and parameter is assembled** from declarative config into AngelScript (`.vspscript`), Python API calls, and `dist/aero_bundle.json`.
 3. **Complete Baseline (`variants.clean`) lineage, assumptions, and outputs** across all three airframes.
-4. **Complete APEX-LNG (`variants.lng`) lineage, deltas, and outputs** across all three airframes.
+4. **Complete PCSSII-LNG (`variants.lng`) lineage, deltas, and outputs** across all three airframes.
 5. **Engineering assumptions, solver boundaries, cross-file divergences, and a determinism/randomization audit.**
 6. **External & internal citations.**
 
@@ -25,8 +25,8 @@ The repository separates **parametric model definitions** from **archived OpenVS
 
 ### Superseded / Reference-Only Files
 
-- **`models/APEX-LNG_OpenVSP_XSec.csv`**: Legacy 17-row combined 767 fuselage + dorsal fairing CSV retained for backwards reference. **Superseded by `config/767-300f/fuselage_xsec.csv` and `config/767-300f/fairing_xsec.csv`** because the legacy column `Height_m` mixed full fuselage height with fairing half-height above crown (`0.10..1.32 m`), whereas `fairing_xsec.csv` separates `height_above_crown_m` and `full_super_height_m = 2 × height_above_crown_m` (`FairingConsistencyRule`).
-- **`models/APEX-LNG_ADG_IV_Reference.obj`**: Exported reference surface mesh of the 767-300F APEX-LNG model (`models/run_openvsp.sh:14`).
+- **`models/PCSSII-LNG_OpenVSP_XSec.csv`**: Legacy 17-row combined 767 fuselage + dorsal fairing CSV retained for backwards reference. **Superseded by `config/767-300f/fuselage_xsec.csv` and `config/767-300f/fairing_xsec.csv`** because the legacy column `Height_m` mixed full fuselage height with fairing half-height above crown (`0.10..1.32 m`), whereas `fairing_xsec.csv` separates `height_above_crown_m` and `full_super_height_m = 2 × height_above_crown_m` (`FairingConsistencyRule`).
+- **`models/PCSSII-LNG_ADG_IV_Reference.obj`**: Exported reference surface mesh of the 767-300F PCSSII-LNG model (`models/run_openvsp.sh:14`).
 - **`models/build_*.vspscript`**: Derived code-generation artifacts (`AngelScriptEmitterBackend`); **never edit by hand**. Drift against `config/` fails CI immediately via `python3 scripts/sync_scripts.py --check`.
 
 ---
@@ -146,7 +146,7 @@ All three baseline models represent unmodified widebody freighter platforms (no 
 | **Barrel shape (`XSec_3..7`)** | `SuperEllipse`, `super_m = super_n = 2.35`, `x = 10.40..41.20 m` | **Published macro + parametric** | Width/height published; super-ellipse exponent `2.35` models double-lobe freighter cross-section (`fuselage_xsec.csv:5-9`). |
 | **Nose/tail taper (`XSec_0..2`, `XSec_8..9`)** | `x = 0.0..6.2 m` (`z_off = -0.45..-0.06`), `x = 48.04..54.94 m` (`z_off = +0.55..+1.05`) | **Conceptual parametric** | Nose droop & aft tail-cone upsweep shaped visually to match Boeing side profile (`source_type = conceptual_parametric`). |
 | **Main Wing `Main_Wing_767_300`** | `X = 19.2, Z = -0.95`, `SYM_XZ`; inboard `span 7.642, C 9.85→7.05, Λ 31.5°`; outboard `span 16.274, C 7.05→2.50, Λ 31.5°`; `Γ 6.0°`, `θ +2.0° → -2.5°` | **Published span + parametric** | Projected span $= 2(7.642 + 16.274)\cos(6^\circ) = 47.57\text{ m}$ matches published `wingspan_clean_m = 47.57 m`; chords, NACA 4-series `Camber 0.02→0.015`, `t/c 0.14→0.12→0.10`, and Yehudi break (`7.642 m`) are conceptual (`spec.json:43-75`). |
-| **HStab `Horizontal_Stabilizer_767`** | `X = 46.2, Z = 0.95`, `SYM_XZ`, `span = 9.401, C 4.90→1.85, Λ 31.5°, Γ 8.0°, t/c 0.10→0.09` | **Conceptual parametric** | Aligned to identical datum as `APEX-LNG_ADG_IV` for A/B comparison (`spec.json:76-95`). |
+| **HStab `Horizontal_Stabilizer_767`** | `X = 46.2, Z = 0.95`, `SYM_XZ`, `span = 9.401, C 4.90→1.85, Λ 31.5°, Γ 8.0°, t/c 0.10→0.09` | **Conceptual parametric** | Aligned to identical datum as `PCSSII-LNG_ADG_IV` for A/B comparison (`spec.json:76-95`). |
 | **VStab `Vertical_Stabilizer_767`** | `X = 43.2, Z = 1.95, X_rot = 90°`, `SYM_NONE`, `span = 11.195, C 8.60→2.80, Λ 34.0°, t/c 0.11→0.09` | **Published tail height + parametric** | Sized to published `tail_height_m = 15.85 m` (`spec.json:15, 96-115`). |
 | **Twin Wing Nacelles `Nacelles_CF6_80C2_Twin`** | Parent `Main_Wing_767_300`, `X = 20.5, Y = ±7.8, Z = -1.95`, `L = 4.65, D = 2.67, FR = 3.483`, `SYM_XZ` | **OEM fan dia + parametric** | Fan cowl diameter (~`2.67 m` class CF6-80C2) & streamlined OpenVSP `POD` fineness `3.483 ≈ 4.65 / 1.335` (`spec.json:118-127`). |
 
@@ -208,28 +208,28 @@ All three baseline models represent unmodified widebody freighter platforms (no 
 
 ---
 
-## 4. APEX-LNG Concept Models (`variants.lng`)
+## 4. PCSSII-LNG Concept Models (`variants.lng`)
 
 Each `variants.lng` configuration inherits the entire baseline `geometry` map from `spec.json` and applies only its explicit cryogenic integration deltas via `geometry_overrides`.
 
-### 4.1 Boeing 767-300F APEX-LNG (`767-300f` / `lng` → `APEX-LNG_ADG_IV`)
+### 4.1 Boeing 767-300F PCSSII-LNG (`767-300f` / `lng` → `PCSSII-LNG_ADG_IV`)
 
 - **Config Sources**: `config/767-300f/spec.json` (`lines 18–24, 153–288`), `config/767-300f/fuselage_xsec.csv`, `config/767-300f/fairing_xsec.csv`
-- **Generated Builder**: `models/build_apex_lng.vspscript` (`215 lines`)
-- **Archived Outputs**: `models/APEX-LNG_ADG_IV.{vsp3, vspaero, polar, _CompGeom.csv, _ParasiteBuildUp.csv}`
+- **Generated Builder**: `models/build_pcssii_lng.vspscript` (`215 lines`)
+- **Archived Outputs**: `models/PCSSII-LNG_ADG_IV.{vsp3, vspaero, polar, _CompGeom.csv, _ParasiteBuildUp.csv}`
 
 #### Baseline → LNG Delta & Provenance
 
 | Delta Component | Baseline (`clean`) | LNG Concept (`lng`) | Rationale & Citation |
 | --- | --- | --- | --- |
-| **Fuselage name & length** | `Fuselage_767_300`, `L = 54.94 m` (`XSec_8 = 48.04, XSec_9 = 54.94`) | `Fuselage_ADG_IV`, `L = 54.90 m` (`XSec_8 = 48.00, XSec_9 = 54.90`) | `spec.json:159-163` preserves exact 1:1 station/length match with the archived `APEX-LNG_ADG_IV.vsp3`. |
+| **Fuselage name & length** | `Fuselage_767_300`, `L = 54.94 m` (`XSec_8 = 48.04, XSec_9 = 54.94`) | `Fuselage_ADG_IV`, `L = 54.90 m` (`XSec_8 = 48.00, XSec_9 = 54.90`) | `spec.json:159-163` preserves exact 1:1 station/length match with the archived `PCSSII-LNG_ADG_IV.vsp3`. |
 | **Added Dorsal Fairing** | *(none)* | `Dorsal_Conformal_Spine_Fairing` (`parent = Fuselage_ADG_IV`, `X = 11.4, Z = 2.565 m`, `L = 28.6 m`, `Tess_U = 28, Tess_W = 24`, 7 stations `D_0..D_6`, `z_offset_mode = direct_fraction`) | Conceptual conformal fairing shrouding the dorsal tank (`spec.json:164-181`). Max width `3.30 m`, max full `Super_Height = 2.64 m` (`super_m = 2.6`). Note `Z_Rel = 2.565 m = 2.705 - 0.14 m` overlap into barrel crown (`spec.json:169` vs `fairing_xsec.csv`). |
 | **Added Cryo Vessel Pod** | *(none)* | `LNG_Vessel_AlLi2195_92mm_MLI` (`parent = Dorsal_Conformal_Spine_Fairing`, `X = 14.2, Z = 2.71 m`, `L = 23.0, D = 2.30, FR = 20.0`, `SYM_NONE`) | Conceptual Al-Li 2195 tank + 92 mm MLI vessel (`spec.json:18-24, 263-272`). Note flagged consistency check (`line 23`) vs `27.6 m / 58 mm MLI` notebook prose. |
 | **Main Wing + Winglet** | `Main_Wing_767_300` (2 panels, `outboard = 16.274 m`, span `47.57 m`) | `Main_Wing_ADG_IV` (outboard `16.289 m` + `extra_sections` winglet `span = 2.20, C 2.50→1.05, Λ 36°, Γ 78°, t/c 0.08`; span `48.51 m`) | Conceptual blended winglet keeping span well below `52.12 m` ADG IV limit (`spec.json:184-226`). |
 | **HStab / VStab micro-delta** | `Horizontal_Stabilizer_767` (`span 9.401`), `Vertical_Stabilizer_767` (`span 11.195`) | `Horizontal_Stabilizer` (`span 9.391`), `Vertical_Stabilizer` (`span 11.200`) | Preserved mm-level differences (`-10 mm` HStab, `+5 mm` VStab) matching archived `.vsp3` (`spec.json:227-260`, `docs/components.md:78`). |
 | **Wing Nacelles** | `L = 4.65 m, D = 2.67 m, FR = 3.483` | `L = 4.90 m, D = 2.72 m, FR = 3.603` (`parent = Main_Wing_ADG_IV`) | Conceptual dual-fuel / LNG engine nacelle growth (`spec.json:273-278`). |
 
-#### Archived LNG 767 Solver Results (`models/APEX-LNG_ADG_IV_*`)
+#### Archived LNG 767 Solver Results (`models/PCSSII-LNG_ADG_IV_*`)
 
 - **`CompGeom`**: $S_{wet} = 1,601.15\text{ m}^2$ (`+6.0%` vs clean: Fuselage `649.25`, Dorsal Fairing `156.02`, Cryo Vessel `0.00` wetted [`118.33` theo], Main Wing `505.84`, Nacelles `65.63`, HStab `101.34`, VStab `123.07`), Wet Vol $= 1,160.27\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=292.52\text{ m}^2$): $f = 4.2488\text{ m}^2$ (Fairing adds `0.3287 m²`, fuselage wetted occlusion reduces fuselage `f` from `1.4031` to `1.2424 m²`), $C_{D,0,\text{form}} = 0.01452$.
@@ -237,11 +237,11 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 
 ---
 
-### 4.2 Airbus A300F4-600R APEX-LNG (`a300-600f` / `lng` → `APEX-LNG_A300-600F`)
+### 4.2 Airbus A300F4-600R PCSSII-LNG (`a300-600f` / `lng` → `PCSSII-LNG_A300-600F`)
 
 - **Config Sources**: `config/a300-600f/spec.json` (`lines 134–203`), `config/a300-600f/fuselage_xsec.csv`, `config/a300-600f/fairing_xsec.csv`
-- **Generated Builder**: `models/build_apex_lng_a300_600f.vspscript`
-- **Archived Outputs**: `models/APEX-LNG_A300-600F.{vsp3, vspaero, polar, _CompGeom.csv, _ParasiteBuildUp.csv}`
+- **Generated Builder**: `models/build_pcssii_lng_a300_600f.vspscript`
+- **Archived Outputs**: `models/PCSSII-LNG_A300-600F.{vsp3, vspaero, polar, _CompGeom.csv, _ParasiteBuildUp.csv}`
 
 #### Baseline → LNG Delta & Provenance
 
@@ -250,10 +250,10 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 | **Fuselage** | `Fuselage_A300_600F`, `L = 54.08 m` | Unchanged (`Fuselage_A300_600F`, `L = 54.08 m`) | Direct baseline fuselage reuse (`spec.json:24-31`). |
 | **Added Dorsal Fairing** | *(none)* | `Dorsal_Conformal_Spine_Fairing` (`X = 11.2, Z = 2.68 m`, `L = 28.6 m`, 7 stations `D_0..D_6`, `z_offset_mode = direct_fraction`) | Same parametric 7-station fairing envelope as 767; `Z_Rel = 2.68 = 2.82 (crown_z_m) - 0.14 m` fillet blend (`spec.json:141-158`, `fairing_xsec.csv`). |
 | **Added Cryo Vessel Pod** | *(none)* | `LNG_Vessel_AlLi2195_92mm_MLI` (`X = 14.0, Z = 2.82 m`, `L = 23.0, D = 2.30, FR = 20.0`, `SYM_NONE`) | Matches 767 vessel volume inside dorsal fairing (`spec.json:179-188`). |
-| **Main Wing + Winglet** | `Main_Wing_A300_600F` (2 panels, `44.84 m`) | `Main_Wing_A300_APEX_LNG` (+ `extra_sections` winglet `span = 2.20, C 2.10→0.95, Λ 36°, Γ 78°, t/c 0.08`; span `45.75 / 45.76 m`) | Conceptual winglet upgrade (`spec.json:161-176`). |
-| **Wing Nacelles** | `L = 4.65 m, D = 2.67 m, FR = 3.483` | `L = 4.90 m, D = 2.72 m, FR = 3.603` (`parent = Main_Wing_A300_APEX_LNG`) | Conceptual LNG nacelle growth (`spec.json:189-194`). |
+| **Main Wing + Winglet** | `Main_Wing_A300_600F` (2 panels, `44.84 m`) | `Main_Wing_A300_PCSSII_LNG` (+ `extra_sections` winglet `span = 2.20, C 2.10→0.95, Λ 36°, Γ 78°, t/c 0.08`; span `45.75 / 45.76 m`) | Conceptual winglet upgrade (`spec.json:161-176`). |
+| **Wing Nacelles** | `L = 4.65 m, D = 2.67 m, FR = 3.483` | `L = 4.90 m, D = 2.72 m, FR = 3.603` (`parent = Main_Wing_A300_PCSSII_LNG`) | Conceptual LNG nacelle growth (`spec.json:189-194`). |
 
-#### Archived LNG A300 Solver Results (`models/APEX-LNG_A300-600F_*`)
+#### Archived LNG A300 Solver Results (`models/PCSSII-LNG_A300-600F_*`)
 
 - **`CompGeom`**: $S_{wet} = 1,568.39\text{ m}^2$ (`+5.9%` vs clean: Fuselage `686.97`, Dorsal Fairing `155.46`, Cryo Vessel `0.00` wetted [`118.33` theo], Main Wing `449.12`, Nacelles `65.63`, HStab `78.71`, VStab `132.49`), Wet Vol $= 1,248.51\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=267.67\text{ m}^2$): $f = 4.1217\text{ m}^2$, $C_{D,0,\text{form}} = 0.01540$.
@@ -261,22 +261,22 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 
 ---
 
-### 4.3 MD-11F Trijet APEX-LNG (`md-11f` / `lng` → `APEX-LNG_MD-11F`)
+### 4.3 MD-11F Trijet PCSSII-LNG (`md-11f` / `lng` → `PCSSII-LNG_MD-11F`)
 
 - **Config Sources**: `config/md-11f/spec.json` (`lines 157–210`), `config/md-11f/fuselage_xsec.csv`
-- **Generated Builder**: `models/build_apex_lng_md11f.vspscript`
-- **Archived Outputs**: `models/APEX-LNG_MD-11F.{vsp3, vspaero, polar, _CompGeom.csv, _ParasiteBuildUp.csv}`
+- **Generated Builder**: `models/build_pcssii_lng_md11f.vspscript`
+- **Archived Outputs**: `models/PCSSII-LNG_MD-11F.{vsp3, vspaero, polar, _CompGeom.csv, _ParasiteBuildUp.csv}`
 
 #### Baseline → LNG Delta & Provenance
 
 | Delta Component | Baseline (`clean`) | LNG Concept (`lng`) | Rationale & Citation |
 | --- | --- | --- | --- |
-| **Fuselage / Wing rename** | `Fuselage_MD11F`, `Main_Wing_MD11F` | `Fuselage_MD11F_APEX_LNG`, `Main_Wing_MD11F_APEX_LNG` | Geometry identical (MD-11F already has factory winglets); parent references updated via `geometry_overrides` (`spec.json:163-178`). |
-| **Added Twin Internal Aft Tanks** | *(none)* | `LNG_Vessels_Twin_Internal_AlLi2195` (`parent = Fuselage_MD11F_APEX_LNG`, `X = 35.0, Y = ±1.18, Z = 0.75 m`, `L = 11.8, D = 2.15, FR = 10.977`, `SYM_XZ`) | Twin aft lower/upper-deck internal vessels inside `6.02 m` barrel ($R = 3.01\text{ m}$); radial reach $\sqrt{1.18^2+0.75^2}+1.075 = 2.473\text{ m} \le 3.01\text{ m}$ verified by `PodGeometryRule` (`spec.json:181-190`). |
+| **Fuselage / Wing rename** | `Fuselage_MD11F`, `Main_Wing_MD11F` | `Fuselage_MD11F_PCSSII_LNG`, `Main_Wing_MD11F_PCSSII_LNG` | Geometry identical (MD-11F already has factory winglets); parent references updated via `geometry_overrides` (`spec.json:163-178`). |
+| **Added Twin Internal Aft Tanks** | *(none)* | `LNG_Vessels_Twin_Internal_AlLi2195` (`parent = Fuselage_MD11F_PCSSII_LNG`, `X = 35.0, Y = ±1.18, Z = 0.75 m`, `L = 11.8, D = 2.15, FR = 10.977`, `SYM_XZ`) | Twin aft lower/upper-deck internal vessels inside `6.02 m` barrel ($R = 3.01\text{ m}$); radial reach $\sqrt{1.18^2+0.75^2}+1.075 = 2.473\text{ m} \le 3.01\text{ m}$ verified by `PodGeometryRule` (`spec.json:181-190`). |
 | **Wing Nacelles** | `L = 4.65 m, D = 2.67 m, FR = 3.483` | `L = 4.90 m, D = 2.72 m, FR = 3.603` | Conceptual dual-fuel nacelle growth (`spec.json:191-196`). |
 | **Tail No. 2 Nacelle** | `L = 8.40 m, D = 2.67 m, FR = 6.292` | `L = 8.65 m, D = 2.72 m, FR = 6.360` | Conceptual aft No. 2 pod growth (`spec.json:197-201`). |
 
-#### Archived LNG MD-11F Solver Results (`models/APEX-LNG_MD-11F_*`)
+#### Archived LNG MD-11F Solver Results (`models/PCSSII-LNG_MD-11F_*`)
 
 - **`CompGeom`**: $S_{wet} = 1,879.37\text{ m}^2$ (`+0.3%` vs clean — internal twin vessels have `0.00` wetted area [`57.30 × 2` theo], delta comes solely from nacelle growth and a slight VStab/No.2 intersection shift from `133.21 → 131.72 m²`), Wet Vol $= 1,504.39\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=335.78\text{ m}^2$): $f = 4.8610\text{ m}^2$, $C_{D,0,\text{form}} = 0.01448$.
@@ -293,7 +293,7 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 3. **Cruise Flight Point**: All `ParasiteBuildUp` runs evaluate Mach `0.800143` at `11,278 m` (`37,000 ft`), $V_\infty = 236.1\text{ m/s}$, $\rho = 0.348303\text{ kg/m}^3$, `-69.7 °F`.
 4. **Zero Excrescence & Unity Interference (`Q = 1.0`)**: Every row in all six `*_ParasiteBuildUp.csv` files uses Compressible Schlichting turbulent skin friction (`% Lam = 0.00`), Hoerner form factor, `Q (Interference Factor) = 1.000000`, and `Excrescence Sub-Total = 0.000000`. Real-world body-to-fairing interference and doors/antennas are therefore **excluded** from OpenVSP $C_{D,0,\text{form}}$.
 5. **Internal Vessel Wetted Area = 0**: `LNG_Vessel_AlLi2195_92mm_MLI` (enclosed inside dorsal fairings on 767 & A300) and `LNG_Vessels_Twin_Internal_AlLi2195` (enclosed inside the MD-11F barrel) contribute `Theo_Area > 0` in `CompGeom` while yielding `Wet_Area = 0.000` and `f = 0.000` in external aerodynamic drag buildup.
-6. **VSPAERO Thin-Surface Potential VLM**: Archived `.polar` files (`Mach = 0.80`, `Beta = 0`, `AoA = -2..10°`, `NumWakeNodes = 8`, `WakeIters = 3` or `4`, internal tanks excluded via `SET_FIRST_USER`) omit transonic wave drag and viscous boundary-layer separation. On dorsal-spine models (`APEX-LNG_ADG_IV`), Trefftz-plane wake metrics (`CLwtot`, `CDwtot`, `LoDw`) avoid a surface-integrated body/fairing panel-seam offset present in `CLo` (`models/README.md:28`).
+6. **VSPAERO Thin-Surface Potential VLM**: Archived `.polar` files (`Mach = 0.80`, `Beta = 0`, `AoA = -2..10°`, `NumWakeNodes = 8`, `WakeIters = 3` or `4`, internal tanks excluded via `SET_FIRST_USER`) omit transonic wave drag and viscous boundary-layer separation. On dorsal-spine models (`PCSSII-LNG_ADG_IV`), Trefftz-plane wake metrics (`CLwtot`, `CDwtot`, `LoDw`) avoid a surface-integrated body/fairing panel-seam offset present in `CLo` (`models/README.md:28`).
 
 ### 5.2 Documented Cross-File Divergences (Explicitly Preserved)
 

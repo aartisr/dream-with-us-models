@@ -2,9 +2,9 @@
   "id": "767-300f",
   "name": "Boeing 767-300F",
   "baseline_vsp3": "models/Boeing_767-300_Baseline.vsp3",
-  "lng_vsp3": "models/APEX-LNG_ADG_IV.vsp3",
+  "lng_vsp3": "models/PCSSII-LNG_ADG_IV.vsp3",
   "baseline_script": "models/build_boeing_767_300.vspscript",
-  "lng_script": "models/build_apex_lng.vspscript",
+  "lng_script": "models/build_pcssii_lng.vspscript",
   "tank_architecture": "dorsal_conformal_spine",
   "published_macro_dims": {
     "fuselage_length_m": 54.94,
@@ -151,10 +151,10 @@
       }
     },
     "lng": {
-      "model_prefix": "APEX-LNG_ADG_IV",
-      "vsp3_path": "models/APEX-LNG_ADG_IV.vsp3",
-      "vspscript_path": "models/build_apex_lng.vspscript",
-      "python_script_path": "models/build_apex_lng_vsp.py",
+      "model_prefix": "PCSSII-LNG_ADG_IV",
+      "vsp3_path": "models/PCSSII-LNG_ADG_IV.vsp3",
+      "vspscript_path": "models/build_pcssii_lng.vspscript",
+      "python_script_path": "models/build_pcssii_lng_vsp.py",
       "geometry_overrides": {
         "fuselages": {
           "main": {

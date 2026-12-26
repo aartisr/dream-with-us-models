@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 class TestParsersAndExporter(unittest.TestCase):
     def test_parse_real_767_artifacts(self) -> None:
         models = ROOT / "models"
-        cg = parse_compgeom(models / "APEX-LNG_ADG_IV_CompGeom.csv")
-        pd = parse_parasite(models / "APEX-LNG_ADG_IV_ParasiteBuildUp.csv")
-        pol = parse_polar(models / "APEX-LNG_ADG_IV.polar")
+        cg = parse_compgeom(models / "PCSSII-LNG_ADG_IV_CompGeom.csv")
+        pd = parse_parasite(models / "PCSSII-LNG_ADG_IV_ParasiteBuildUp.csv")
+        pol = parse_polar(models / "PCSSII-LNG_ADG_IV.polar")
 
         self.assertAlmostEqual(cg.totals.wet_area_m2, 1601.15, places=2)
         self.assertAlmostEqual(pd.totals["f_m2"], 4.2488, places=4)
@@ -48,7 +48,7 @@ class TestParsersAndExporter(unittest.TestCase):
             loaded = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(loaded["schema_version"], 1)
             self.assertEqual(set(loaded["airframes"].keys()), {"767-300f", "a300-600f", "md-11f"})
-            self.assertEqual(loaded["airframes"]["md-11f"]["lng"]["prefix"], "APEX-LNG_MD-11F")
+            self.assertEqual(loaded["airframes"]["md-11f"]["lng"]["prefix"], "PCSSII-LNG_MD-11F")
             self.assertEqual(bundle["openvsp_version"], "3.57.1")
 
 

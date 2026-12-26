@@ -292,7 +292,7 @@ export function Vsp3ViewerPage() {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  APEX-LNG
+                  PCSSII-LNG
                 </button>
                 <button
                   type="button"

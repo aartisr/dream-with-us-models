@@ -278,7 +278,7 @@ export function AeroExplorerPage() {
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
               Comparing legacy Jet-A cargo planes against our{' '}
-              <strong className="font-semibold text-slate-900">Dream With Us (APEX-LNG)</strong>{' '}
+              <strong className="font-semibold text-slate-900">Dream With Us (PCSSII-LNG)</strong>{' '}
               liquid-methane conversions. Hover any <span className="font-medium text-slate-800">?</span>{' '}
               badge for a quick plain-English summary, or click it to open its step-by-step formula
               and aircraft design tradeoff.

@@ -1,6 +1,6 @@
 # dream-with-us-models
 
-Parametric **OpenVSP 3.57.1** geometry, `CompGeom`, `ParasiteBuildUp`, and `VSPAERO` (Mach 0.80) model-generation repository and interactive **Aero Explorer** web app for the **APEX-LNG** widebody cryogenic cargo trade study (companion to [`aartisr/dream-with-us`](https://github.com/aartisr/dream-with-us)).
+Parametric **OpenVSP 3.57.1** geometry, `CompGeom`, `ParasiteBuildUp`, and `VSPAERO` (Mach 0.80) model-generation repository and interactive **Aero Explorer** web app for the **PCSSII-LNG** widebody cryogenic cargo trade study (companion to [`aartisr/dream-with-us`](https://github.com/aartisr/dream-with-us)).
 
 > **Provenance note:** All six `.vsp3` files are **project-built parametric conceptual models** sized to published outer-mold-line specifications (Boeing, Airbus, MD-11F airport planning manuals & FAA AC 150/5300-13B). They are **not** official OEM CAD files.
 
@@ -8,9 +8,9 @@ Parametric **OpenVSP 3.57.1** geometry, `CompGeom`, `ParasiteBuildUp`, and `VSPA
 
 | Airframe | Clean Baseline | LNG Concept | Tank Arrangement | `CompGeom` $S_{wet}$ (Clean → LNG) | `VSPAERO` M 0.80 $L/D_w$ (2°) |
 | --- | --- | --- | --- | --- | --- |
-| **Boeing 767-300F** | `Boeing_767-300_Baseline.vsp3` | `APEX-LNG_ADG_IV.vsp3` | Dorsal conformal spine | 1,510.48 → 1,601.15 m² | 21.00 → 20.73 |
-| **Airbus A300F4-600R** | `Airbus_A300-600F_Baseline.vsp3` | `APEX-LNG_A300-600F.vsp3` | Dorsal conformal spine | 1,480.53 → 1,568.39 m² | 20.37 → 20.08 |
-| **MD-11F Trijet** | `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `APEX-LNG_MD-11F.vsp3` | Twin internal aft cylinders | 1,874.39 → 1,879.37 m² | 19.75 → 19.74 |
+| **Boeing 767-300F** | `Boeing_767-300_Baseline.vsp3` | `PCSSII-LNG_ADG_IV.vsp3` | Dorsal conformal spine | 1,510.48 → 1,601.15 m² | 21.00 → 20.73 |
+| **Airbus A300F4-600R** | `Airbus_A300-600F_Baseline.vsp3` | `PCSSII-LNG_A300-600F.vsp3` | Dorsal conformal spine | 1,480.53 → 1,568.39 m² | 20.37 → 20.08 |
+| **MD-11F Trijet** | `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `PCSSII-LNG_MD-11F.vsp3` | Twin internal aft cylinders | 1,874.39 → 1,879.37 m² | 19.75 → 19.74 |
 
 ## Starting the Web App (Aero Explorer)
 
@@ -92,7 +92,7 @@ docker run --rm -v "$PWD:/workspace" dwu-openvsp make run-vsp
 
 - **`config/`**: Declarative single source of truth (`spec.json` + `fuselage_xsec.csv` + `fairing_xsec.csv`, see [`config/schema.md`](config/schema.md)). Defines shared baseline geometry, per-variant overrides, ADG IV macro bounds, and VSPAERO reference parameters.
 - **`dwu_models/`**: Modular, config-driven Python package implementing Repository (`config_loader.py`), Specification Rule-Chain (`validators.py`), Topological Builder + Backend Adapters (`builders/`), Resilient Parsers (`parsers/`), and Atomic Bundle Exporter (`exporter.py`).
-- **`models/`**: Archived OpenVSP 3.57.1 `.vsp3` models, generated `.vspscript` builders, thin `*_vsp.py` wrappers (`_vsp_wrapper.py`), `*_CompGeom.csv/.txt`, `*_ParasiteBuildUp.csv`, `*.polar`, `*.vspaero`, and `APEX-LNG_ADG_IV_Reference.obj`.
+- **`models/`**: Archived OpenVSP 3.57.1 `.vsp3` models, generated `.vspscript` builders, thin `*_vsp.py` wrappers (`_vsp_wrapper.py`), `*_CompGeom.csv/.txt`, `*_ParasiteBuildUp.csv`, `*.polar`, `*.vspaero`, and `PCSSII-LNG_ADG_IV_Reference.obj`.
 - **`scripts/`**:
   - `validate_configs.py` — Runs ADG IV bounds, station monotonicity, fairing consistency, wing continuity, pod clearance, and artifact path rules (`--strict`, `--json`).
   - `sync_scripts.py` — Regenerates (or `--check`s) all `models/build_*.vspscript` files directly from `config/`.

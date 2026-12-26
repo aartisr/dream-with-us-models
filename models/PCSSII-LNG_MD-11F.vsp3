@@ -398,7 +398,7 @@
     <Geom>
       <ParmContainer>
         <ID>NPEGSCSGQY</ID>
-        <Name>Fuselage_MD11F_APEX_LNG</Name>
+        <Name>Fuselage_MD11F_PCSSII_LNG</Name>
         <Attach>
           <Eta_Attach_Location Value="0.000000000000000000e+00" ID="QJAXQSHNDOQ"/>
           <L_01 Value="1.000000000000000000e+00" ID="ODAXLMUWFBB"/>
@@ -3055,7 +3055,7 @@
     <Geom>
       <ParmContainer>
         <ID>QPPQSUUXTR</ID>
-        <Name>Main_Wing_MD11F_APEX_LNG</Name>
+        <Name>Main_Wing_MD11F_PCSSII_LNG</Name>
         <Attach>
           <Eta_Attach_Location Value="0.000000000000000000e+00" ID="YDPIPBSQQPN"/>
           <L_01 Value="1.000000000000000000e+00" ID="SLSNIEUULSO"/>

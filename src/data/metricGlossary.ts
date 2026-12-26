@@ -1,6 +1,6 @@
 /**
  * Single source of truth for plain-English explanations, formulas, analogies,
- * and Dream With Us (APEX-LNG) engineering relevance across every metric in the app.
+ * and Dream With Us (PCSSII-LNG) engineering relevance across every metric in the app.
  */
 
 import type { AirframeRecord } from '../types/aero';
@@ -51,7 +51,7 @@ export const METRIC_CATEGORY_LABELS: Record<MetricCategory, string> = {
   geometry: '3D Geometry (CompGeom)',
   drag: 'Friction & Shape Drag (ParasiteBuildUp)',
   aerodynamics: 'Lift & Cruise Efficiency (VSPAERO)',
-  design: 'Dream With Us (APEX-LNG) Design Rules',
+  design: 'Dream With Us (PCSSII-LNG) Design Rules',
 };
 
 export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
@@ -273,7 +273,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       'Higher Re slightly lowers turbulent Cf per square meter.',
     dreamWithUsRelevance:
-      'Ensures every Clean vs. APEX-LNG drag estimate reflects real FL370 transonic cargo cruise physics rather than sea-level wind tunnel scaling.',
+      'Ensures every Clean vs. PCSSII-LNG drag estimate reflects real FL370 transonic cargo cruise physics rather than sea-level wind tunnel scaling.',
   },
 
   interference_q: {
@@ -333,7 +333,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     shortHover:
       'How many units of lift the wings create for every 1 unit of total drag at Mach 0.80 (computed from VSPAERO far-field wake integration). Higher L/D directly extends flight range.',
     dreamWithUsQuick:
-      'The master scorecard metric: shows all three APEX-LNG conversions stay within ~0.1% to 1.4% of Clean baseline cruise efficiency.',
+      'The master scorecard metric: shows all three PCSSII-LNG conversions stay within ~0.1% to 1.4% of Clean baseline cruise efficiency.',
     analogy:
       'Like fuel-economy MPG for wings: an L/Dw of 20.7 means the airplane gets 20.7 pounds of upward lift for every 1 pound of backward drag the engines must overcome (or glides 20.7 miles forward per 1 mile drop).',
     explanation:
@@ -386,7 +386,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     shortHover:
       'Total drag at each Angle of Attack combining zero-lift parasite drag (CD0) and lift-induced vortex drag (CDi). Lower CDw means less thrust and fuel required.',
     dreamWithUsQuick:
-      'Tracks the exact drag delta between Clean Jet-A and APEX-LNG across every pitch angle from -2° to +8°.',
+      'Tracks the exact drag delta between Clean Jet-A and PCSSII-LNG across every pitch angle from -2° to +8°.',
     analogy:
       'Your total cycling resistance against both wind hitting your jacket (CD0) and effort climbing a slope (CDi).',
     explanation:
@@ -467,7 +467,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       '767-300F LNG spans 48.60 m (3.5 m margin); A300F spans 45.75 m; MD-11F hits 51.98 m (right inside the 52.12 m Group IV ceiling!).',
     dreamWithUsRelevance:
-      'Core economic constraint of Dream With Us: fleet operators can drop APEX-LNG freighters straight into existing Group IV cargo ramps without paying Group V airport infrastructure fees.',
+      'Core economic constraint of Dream With Us: fleet operators can drop PCSSII-LNG freighters straight into existing Group IV cargo ramps without paying Group V airport infrastructure fees.',
   },
 
   tank_architecture: {

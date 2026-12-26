@@ -10,9 +10,9 @@ Units: **SI meters** unless noted (`+X` aft from nose tip, `+Y` starboard, `+Z` 
 
 | Airframe | Config Spec | Clean Builder → `.vsp3` | LNG Builder → `.vsp3` | Tank Arrangement |
 | --- | --- | --- | --- | --- |
-| **Boeing 767-300F** | `config/767-300f/spec.json` | `build_boeing_767_300.vspscript` → `Boeing_767-300_Baseline.vsp3` | `build_apex_lng.vspscript` → `APEX-LNG_ADG_IV.vsp3` | Dorsal conformal spine |
-| **Airbus A300F4-600R** | `config/a300-600f/spec.json` | `build_airbus_a300_600f.vspscript` → `Airbus_A300-600F_Baseline.vsp3` | `build_apex_lng_a300_600f.vspscript` → `APEX-LNG_A300-600F.vsp3` | Dorsal conformal spine |
-| **MD-11F Trijet** | `config/md-11f/spec.json` | `build_mcdonnell_douglas_md11f.vspscript` → `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `build_apex_lng_md11f.vspscript` → `APEX-LNG_MD-11F.vsp3` | Twin internal aft cylinders |
+| **Boeing 767-300F** | `config/767-300f/spec.json` | `build_boeing_767_300.vspscript` → `Boeing_767-300_Baseline.vsp3` | `build_pcssii_lng.vspscript` → `PCSSII-LNG_ADG_IV.vsp3` | Dorsal conformal spine |
+| **Airbus A300F4-600R** | `config/a300-600f/spec.json` | `build_airbus_a300_600f.vspscript` → `Airbus_A300-600F_Baseline.vsp3` | `build_pcssii_lng_a300_600f.vspscript` → `PCSSII-LNG_A300-600F.vsp3` | Dorsal conformal spine |
+| **MD-11F Trijet** | `config/md-11f/spec.json` | `build_mcdonnell_douglas_md11f.vspscript` → `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `build_pcssii_lng_md11f.vspscript` → `PCSSII-LNG_MD-11F.vsp3` | Twin internal aft cylinders |
 
 All six legacy `models/build_*_vsp.py` entrypoints delegate to `models/_vsp_wrapper.py` and the generic `AircraftModelBuilder` in `dwu_models/` (or invoke `python3 scripts/build_model.py --airframe <id> --variant clean|lng`).
 
@@ -77,9 +77,9 @@ classDiagram
 
 ---
 
-## 3. OpenVSP Component Diagrams: APEX-LNG Concepts (`variants.lng`)
+## 3. OpenVSP Component Diagrams: PCSSII-LNG Concepts (`variants.lng`)
 
-### 3.1 Boeing 767-300F: `APEX-LNG_ADG_IV.vsp3` (Dorsal Conformal Spine)
+### 3.1 Boeing 767-300F: `PCSSII-LNG_ADG_IV.vsp3` (Dorsal Conformal Spine)
 
 ```mermaid
 flowchart TB
@@ -119,14 +119,14 @@ Dorsal fairing stations (`D_0 .. D_6`):
 
 (See [`config/767-300f/fairing_xsec.csv`](../config/767-300f/fairing_xsec.csv) for explicit `height_above_crown_m` and `crown_z_m = 2.705 m` reference definitions.)
 
-### 3.2 Airbus A300F4-600R: `APEX-LNG_A300-600F.vsp3` (Dorsal Conformal Spine)
+### 3.2 Airbus A300F4-600R: `PCSSII-LNG_A300-600F.vsp3` (Dorsal Conformal Spine)
 
 ```mermaid
 flowchart TB
     FUSE["Fuselage_A300_600F<br/>L 54.08 m, circular D 5.64 m"]
     DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.2, Z_Rel 2.68 m<br/>L 28.6 m, 7 stations D_0..D_6"]
     TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.0, Z_Rel 2.82 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0"]
-    WING["Main_Wing_A300_APEX_LNG<br/>X 18.8, Z -1.15<br/>adds XSec_3 winglet (span 2.20 m)<br/>44.84 m clean -> 45.75 m Bref"]
+    WING["Main_Wing_A300_PCSSII_LNG<br/>X 18.8, Z -1.15<br/>adds XSec_3 winglet (span 2.20 m)<br/>44.84 m clean -> 45.75 m Bref"]
     HS["Horizontal_Stabilizer_A300<br/>X 45.2, Z 1.15"]
     VS["Vertical_Stabilizer_A300<br/>X 42.4, Z 2.05, X_rot 90 deg"]
     NAC["Nacelles_CF6_80C2_Twin<br/>X 20.1, Y +/-7.8, Z -2.15<br/>D 2.72 m, L 4.90 m"]
@@ -137,13 +137,13 @@ flowchart TB
     FUSE --> VS
 ```
 
-### 3.3 MD-11F Trijet: `APEX-LNG_MD-11F.vsp3` (Twin Internal Aft Tanks)
+### 3.3 MD-11F Trijet: `PCSSII-LNG_MD-11F.vsp3` (Twin Internal Aft Tanks)
 
 ```mermaid
 flowchart TB
-    FUSE["Fuselage_MD11F_APEX_LNG<br/>L 61.62 m, circular D 6.02 m"]
+    FUSE["Fuselage_MD11F_PCSSII_LNG<br/>L 61.62 m, circular D 6.02 m"]
     TANK["LNG_Vessels_Twin_Internal_AlLi2195<br/>POD, Sym XZ<br/>X 35.0 m, Y +/-1.18 m, Z 0.75 m<br/>L 11.8 m, D 2.15 m, FineRatio 10.977"]
-    WING["Main_Wing_MD11F_APEX_LNG<br/>X 21.8, Z -1.15<br/>3 sections incl. winglet (51.98 m Bref)"]
+    WING["Main_Wing_MD11F_PCSSII_LNG<br/>X 21.8, Z -1.15<br/>3 sections incl. winglet (51.98 m Bref)"]
     HS["Horizontal_Stabilizer_MD11<br/>X 52.8, Z 1.05"]
     VS["Vertical_Stabilizer_MD11<br/>X 49.0, Z 2.25, X_rot 90 deg"]
     NW["Nacelles_CF6_80C2_Wing_Pair<br/>X 24.4, Y +/-9.3, Z -2.15<br/>D 2.72 m, L 4.90 m"]

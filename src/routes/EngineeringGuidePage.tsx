@@ -14,7 +14,7 @@ import { formatArchitectureLabel } from '../utils/aeroMath';
 
 /**
  * Plain-English Engineering Guide route (`/guide`) explaining every metric,
- * formula, intuition analogy, and its relevance to the Dream With Us APEX-LNG design.
+ * formula, intuition analogy, and its relevance to the Dream With Us PCSSII-LNG design.
  */
 export function EngineeringGuidePage() {
   const { data: bundle } = useSuspenseQuery(aeroBundleQueryOptions());
@@ -88,7 +88,7 @@ export function EngineeringGuidePage() {
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
             No aerospace background required. Pick an aircraft on the right to see live Clean vs.
-            APEX-LNG numbers inside every explanation and learn how each measurement shapes the{' '}
+            PCSSII-LNG numbers inside every explanation and learn how each measurement shapes the{' '}
             <strong className="font-semibold text-slate-900">Dream With Us</strong> cryogenic
             freighter design.
           </p>
@@ -112,7 +112,7 @@ export function EngineeringGuidePage() {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="space-y-1">
             <div className="text-xs font-semibold text-blue-700">
-              Big Picture — The &ldquo;Dream With Us&rdquo; (APEX-LNG) Design Challenge
+              Big Picture — The &ldquo;Dream With Us&rdquo; (PCSSII-LNG) Design Challenge
             </div>
             <h2 className="text-lg font-semibold text-slate-900">
               Why Converting Cargo Jets to Liquid Methane Needs Every Number on This Site

@@ -23,7 +23,7 @@ export function HeaderBar({ title, activeAirframe, onExportJson }: HeaderBarProp
           aria-label={`${title}, by PCSS II Dream with Us Team`}
           className="flex min-w-0 flex-col text-sm font-semibold tracking-tight text-slate-900 sm:text-base lg:shrink-0"
         >
-          <span className="truncate sm:hidden">APEX-LNG Models</span>
+          <span className="truncate sm:hidden">PCSSII-LNG Models</span>
           <span className="hidden truncate sm:inline">{title}</span>
           <span className="hidden text-[10px] font-normal tracking-normal text-slate-500 lg:inline">
             By PCSS II <span className="font-semibold text-blue-700">Dream with Us</span> Team

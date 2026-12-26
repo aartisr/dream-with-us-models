@@ -26,7 +26,7 @@ const DIM_LABELS: Record<string, { label: string; hint: string; unit?: string }>
   },
   wingspan_clean_m: {
     label: 'Baseline Wingspan',
-    hint: 'Tip-to-tip wing width before APEX-LNG winglet retrofit',
+    hint: 'Tip-to-tip wing width before PCSSII-LNG winglet retrofit',
     unit: 'm',
   },
   wingspan_with_winglets_m: {

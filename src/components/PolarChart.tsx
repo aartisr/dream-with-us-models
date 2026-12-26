@@ -111,7 +111,7 @@ export function PolarChart({ cleanPolar, lngPolar, metric, airframeId }: PolarCh
             </span>
             <span className="inline-flex items-center gap-2 font-medium text-blue-700">
               <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-blue-600" />
-              APEX-LNG concept
+              PCSSII-LNG concept
             </span>
           </div>
           <p className="text-[11px] text-slate-500">

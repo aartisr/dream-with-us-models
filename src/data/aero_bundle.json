@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T11:29:28.904154+00:00",
+  "generated_at": "2026-12-26T22:51:33.115203+00:00",
   "openvsp_version": "3.57.1",
   "notes": "Parsed verbatim from models/*_CompGeom.csv, *_ParasiteBuildUp.csv, and *.polar (Mach 0.80 thin-surface VLM). Potential VLM omits transonic wave drag & fairing interference Q>1.",
   "airframes": {
@@ -242,7 +242,7 @@
         ]
       },
       "lng": {
-        "prefix": "APEX-LNG_ADG_IV",
+        "prefix": "PCSSII-LNG_ADG_IV",
         "comp_geom": {
           "totals": {
             "name": "Totals",
@@ -739,7 +739,7 @@
         ]
       },
       "lng": {
-        "prefix": "APEX-LNG_A300-600F",
+        "prefix": "PCSSII-LNG_A300-600F",
         "comp_geom": {
           "totals": {
             "name": "Totals",
@@ -771,7 +771,7 @@
               "wet_vol_m3": 0.0
             },
             {
-              "name": "Main_Wing_A300_APEX_LNG",
+              "name": "Main_Wing_A300_PCSSII_LNG",
               "theo_area_m2": 549.061534,
               "wet_area_m2": 449.124689,
               "theo_vol_m3": 150.278827,
@@ -853,7 +853,7 @@
               "pct_total": 0.0
             },
             {
-              "name": "Main_Wing_A300_APEX_LNG",
+              "name": "Main_Wing_A300_PCSSII_LNG",
               "s_wet_m2": 449.124689,
               "ff": 1.259341,
               "re": 37596982.004657,
@@ -1256,7 +1256,7 @@
         ]
       },
       "lng": {
-        "prefix": "APEX-LNG_MD-11F",
+        "prefix": "PCSSII-LNG_MD-11F",
         "comp_geom": {
           "totals": {
             "name": "Totals",
@@ -1267,7 +1267,7 @@
           },
           "components": [
             {
-              "name": "Fuselage_MD11F_APEX_LNG",
+              "name": "Fuselage_MD11F_PCSSII_LNG",
               "theo_area_m2": 972.302608,
               "wet_area_m2": 944.815563,
               "theo_vol_m3": 1262.960942,
@@ -1288,7 +1288,7 @@
               "wet_vol_m3": 0.0
             },
             {
-              "name": "Main_Wing_MD11F_APEX_LNG",
+              "name": "Main_Wing_MD11F_PCSSII_LNG",
               "theo_area_m2": 689.275393,
               "wet_area_m2": 571.109251,
               "theo_vol_m3": 194.344428,
@@ -1344,7 +1344,7 @@
           },
           "components": [
             {
-              "name": "Fuselage_MD11F_APEX_LNG",
+              "name": "Fuselage_MD11F_PCSSII_LNG",
               "s_wet_m2": 944.815563,
               "ff": 1.052022,
               "re": 356564836.709166,
@@ -1366,7 +1366,7 @@
               "pct_total": 0.0
             },
             {
-              "name": "Main_Wing_MD11F_APEX_LNG",
+              "name": "Main_Wing_MD11F_PCSSII_LNG",
               "s_wet_m2": 571.109251,
               "ff": 1.243787,
               "re": 40607650.458859,
