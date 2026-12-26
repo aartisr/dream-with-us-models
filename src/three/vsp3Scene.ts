@@ -116,7 +116,12 @@ export class Vsp3ViewportEngine {
   private isSoftwareGl = false;
   private modelRadius = 28;
   private centerY = 4;
-  private cryoFocusLocal = new THREE.Vector3(0, 4, 0);
+  private modelBox = new THREE.Box3(new THREE.Vector3(-25, 0, -25), new THREE.Vector3(25, 16, 25));
+  private cryoBox = new THREE.Box3(new THREE.Vector3(-8, 2, -4), new THREE.Vector3(8, 8, 4));
+  private hasCryoPart = false;
+  private activePreset: CameraPreset = 'iso';
+  private hasLoadedModel = false;
+  private userHasOrbited = false;
 
   private displayMode: DisplayMode = 'shaded';
   private explodeTarget = 0;
@@ -282,6 +287,7 @@ export class Vsp3ViewportEngine {
 
   private handlePointerDown = (e: PointerEvent) => {
     this.pointerDownPos.set(e.clientX, e.clientY);
+    this.userHasOrbited = true;
     // Cancel camera preset animation immediately if the user grabs the orbit controls
     if (this.desiredCamPos) {
       this.desiredCamPos = null;
@@ -554,33 +560,54 @@ export class Vsp3ViewportEngine {
     box.getSize(size);
     box.getCenter(center);
 
-    const clearance = Math.max(2.2, size.y * 0.14);
+    const clearance = Math.max(0.6, size.y * 0.14);
     this.aircraftFrame.position.set(-center.x, -box.min.y + clearance, -center.z);
     this.aircraftFrame.updateMatrixWorld(true);
 
     const centeredBox = new THREE.Box3().setFromObject(this.aircraftFrame);
     const centeredSphere = new THREE.Sphere();
     centeredBox.getBoundingSphere(centeredSphere);
-    this.modelRadius = Math.max(8, centeredSphere.radius);
+    this.modelBox.copy(centeredBox);
+    this.modelRadius = Math.max(1.5, centeredSphere.radius);
     this.centerY = centeredSphere.center.y;
 
-    // Locate cryo tank center for the "Cryo" camera preset
+    // Locate cryo tank bounds in world coordinates for the "Cryo" camera preset
     const cryoPart = this.parts.find((p) => p.node.role === 'cryo_tank');
     if (cryoPart) {
-      const cryoBox = new THREE.Box3().setFromObject(cryoPart.pivot);
-      cryoBox.getCenter(this.cryoFocusLocal);
+      this.cryoBox.setFromObject(cryoPart.pivot);
+      this.hasCryoPart = !this.cryoBox.isEmpty();
     } else {
-      this.cryoFocusLocal.set(0, this.centerY, 0);
+      this.cryoBox.copy(centeredBox);
+      this.hasCryoPart = false;
     }
 
-    // Adapt shadow camera & floor grid scale to aircraft size
-    const sb = Math.max(28, this.modelRadius * 1.45);
+    // Adapt camera clip planes, orbit range, fog, shadow frustum, and floor grid proportionally to model size
+    const r = this.modelRadius;
+    this.camera.near = Math.max(0.05, r * 0.008);
+    this.camera.far = Math.max(300, r * 24);
+    this.camera.updateProjectionMatrix();
+
+    this.controls.minDistance = Math.max(0.5, r * 0.12);
+    this.controls.maxDistance = Math.max(80, r * 8);
+
+    this.scene.fog = new THREE.Fog(0xeef2f7, r * 4.5, r * 14);
+
+    const footprint = Math.max(18, r * 2.3);
+    const gridScale = footprint / 55;
+    this.gridHelper.scale.setScalar(gridScale);
+    this.floorMesh.scale.setScalar(footprint / 140);
+
+    const sb = Math.max(10, r * 1.45);
+    this.keyLight.position.set(r * 1.5, r * 2.3, r * 1.3);
+    this.keyLight.shadow.camera.near = Math.max(0.5, r * 0.15);
+    this.keyLight.shadow.camera.far = Math.max(100, r * 8);
     this.keyLight.shadow.camera.left = -sb;
     this.keyLight.shadow.camera.right = sb;
     this.keyLight.shadow.camera.top = sb;
     this.keyLight.shadow.camera.bottom = -sb;
     this.keyLight.shadow.camera.updateProjectionMatrix();
 
+    this.hasLoadedModel = true;
     this.selectedNodeId = null;
     this.hoveredMesh = null;
     this.onSelectCallback?.(null);
@@ -589,6 +616,7 @@ export class Vsp3ViewportEngine {
     this.applyExplodeOffset();
 
     if (resetCamera) {
+      this.userHasOrbited = false;
       this.setCameraPreset('iso', true);
     } else {
       this.requestRender();
@@ -662,41 +690,120 @@ export class Vsp3ViewportEngine {
     this.requestRender();
   }
 
+  /**
+   * Computes an exact perspective camera distance & target framing all 8 corners of `box`
+   * within both horizontal and vertical frustum safe bounds (never clipped by edges or bottom dock).
+   */
+  private computeBoxFitPose(
+    box: THREE.Box3,
+    viewDir: THREE.Vector3,
+    fillH: number,
+    fillV: number,
+    upwardScreenShiftRatio: number
+  ): { target: THREE.Vector3; camPos: THREE.Vector3 } {
+    const dir = viewDir.clone().normalize();
+    const target = new THREE.Vector3();
+    box.getCenter(target);
+
+    const worldUp =
+      Math.abs(dir.y) > 0.985 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(worldUp, dir).normalize();
+    const camUp = new THREE.Vector3().crossVectors(dir, right).normalize();
+
+    const vTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * fillV;
+    const hTan = vTan / fillV * Math.max(0.35, this.camera.aspect) * fillH;
+
+    const min = box.min;
+    const max = box.max;
+    const corners = [
+      new THREE.Vector3(min.x, min.y, min.z),
+      new THREE.Vector3(min.x, min.y, max.z),
+      new THREE.Vector3(min.x, max.y, min.z),
+      new THREE.Vector3(min.x, max.y, max.z),
+      new THREE.Vector3(max.x, min.y, min.z),
+      new THREE.Vector3(max.x, min.y, max.z),
+      new THREE.Vector3(max.x, max.y, min.z),
+      new THREE.Vector3(max.x, max.y, max.z),
+    ];
+
+    let requiredDist = this.modelRadius * 0.6;
+    const delta = new THREE.Vector3();
+    for (const c of corners) {
+      delta.subVectors(c, target);
+      const px = Math.abs(delta.dot(right));
+      const py = Math.abs(delta.dot(camUp));
+      const pz = delta.dot(dir); // >0 means corner is closer to camera than box center
+      requiredDist = Math.max(requiredDist, pz + px / hTan, pz + py / vTan);
+    }
+
+    // Shift look-at target slightly downward along camUp so the aircraft floats clear above the bottom dock
+    if (upwardScreenShiftRatio !== 0) {
+      const shiftWorld =
+        requiredDist *
+        Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) *
+        upwardScreenShiftRatio;
+      target.addScaledVector(camUp, -shiftWorld);
+    }
+
+    const camPos = target.clone().addScaledVector(dir, requiredDist);
+    return { target, camPos };
+  }
+
   public setCameraPreset(preset: CameraPreset, immediate = false) {
-    const r = this.modelRadius;
-    let target = new THREE.Vector3(0, this.centerY, 0);
-    let offset = new THREE.Vector3(r * 1.15, r * 0.62, r * 1.22);
+    this.activePreset = preset;
+    if (!immediate) {
+      this.userHasOrbited = false;
+    }
+
+    let dir: THREE.Vector3;
+    let box = this.modelBox;
+    let fillH = 0.84;
+    let fillV = 0.66;
+    let upwardShift = 0.08;
 
     switch (preset) {
       case 'iso':
-        offset = new THREE.Vector3(-r * 1.08, r * 0.52, r * 1.18);
+        dir = new THREE.Vector3(-1.05, 0.46, 1.15);
         break;
       case 'top':
-        offset = new THREE.Vector3(0.01, r * 2.15, 0.01);
+        dir = new THREE.Vector3(0.001, 1, 0.015);
+        fillH = 0.82;
+        fillV = 0.68;
+        upwardShift = 0.08;
         break;
       case 'side':
-        offset = new THREE.Vector3(0, r * 0.14, r * 1.72);
+        dir = new THREE.Vector3(0, 0.08, 1);
+        fillH = 0.86;
+        fillV = 0.64;
+        upwardShift = 0.06;
         break;
       case 'front':
-        offset = new THREE.Vector3(-r * 1.72, r * 0.18, 0.01);
+        dir = new THREE.Vector3(-1, 0.14, 0.01);
+        fillH = 0.84;
+        fillV = 0.64;
+        upwardShift = 0.06;
         break;
       case 'cryo':
-        target = this.cryoFocusLocal.clone();
-        offset = new THREE.Vector3(-r * 0.64, r * 0.36, r * 0.72);
+        box = this.hasCryoPart ? this.cryoBox : this.modelBox;
+        dir = new THREE.Vector3(-0.92, 0.46, 1.05);
+        fillH = 0.68;
+        fillV = 0.58;
+        upwardShift = 0.06;
         break;
     }
 
-    const nextCamPos = target.clone().add(offset);
+    const { target, camPos } = this.computeBoxFitPose(box, dir, fillH, fillV, upwardShift);
+
     if (immediate) {
       this.controls.target.copy(target);
-      this.camera.position.copy(nextCamPos);
+      this.camera.position.copy(camPos);
       this.controls.update();
       this.desiredCamPos = null;
       this.desiredTarget = null;
       this.requestRender();
     } else {
       this.desiredTarget = target;
-      this.desiredCamPos = nextCamPos;
+      this.desiredCamPos = camPos;
       this.requestRender();
     }
   }
@@ -707,6 +814,10 @@ export class Vsp3ViewportEngine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    if (this.hasLoadedModel && !this.userHasOrbited) {
+      this.setCameraPreset(this.activePreset, true);
+      return;
+    }
     this.requestRender();
   }
 
