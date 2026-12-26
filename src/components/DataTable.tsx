@@ -35,8 +35,8 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-xs">
+    <div className="max-w-full overflow-x-auto" role="region" aria-label="Scrollable data table" tabIndex={0}>
+      <table className="w-full min-w-max border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-slate-200 text-slate-500">
             {columns.map((col) => (

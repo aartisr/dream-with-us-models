@@ -252,7 +252,7 @@ export function AeroExplorerPage() {
   const isInternalTwinTanks = selected.tank_architecture === 'twin_internal_aft_cylinders';
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-8 space-y-8">
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
       <section id="overview" className="space-y-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2 max-w-3xl">
@@ -285,7 +285,7 @@ export function AeroExplorerPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
             <AirframeSelector
               options={airframeEntries}
               selectedId={selectedId}
@@ -311,7 +311,7 @@ export function AeroExplorerPage() {
         </div>
 
         {/* Dynamic "Dream With Us" Design Strategy Callout tailored to active airframe */}
-        <div className="rounded-lg border border-slate-200 bg-white px-5 py-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white px-4 py-4 sm:px-5 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1 text-xs leading-relaxed text-slate-600 max-w-4xl">
             <div className="font-semibold text-slate-900">
               Dream With Us Tradeoff — {selected.name} ({formatArchitectureLabel(selected.tank_architecture)})
@@ -372,9 +372,9 @@ export function AeroExplorerPage() {
         </div>
       </section>
 
-      <section id="analysis" className="rounded-lg border border-slate-200 bg-white p-6 space-y-6">
+      <section id="analysis" className="min-w-0 space-y-6 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 lg:w-auto">
             {(
               [
                 ['polar', 'VSPAERO Polar (Flight Mileage)'],
@@ -398,7 +398,7 @@ export function AeroExplorerPage() {
           </div>
 
           {activeTab === 'polar' ? (
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+            <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 sm:w-auto">
               {(
                 [
                   ['lod_w', 'L/Dw vs AoA'],
@@ -421,7 +421,7 @@ export function AeroExplorerPage() {
               ))}
             </div>
           ) : (
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+            <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setVariantView('lng')}

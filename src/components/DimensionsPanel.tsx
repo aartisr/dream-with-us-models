@@ -71,9 +71,9 @@ const DIM_LABELS: Record<string, { label: string; hint: string; unit?: string }>
 export function DimensionsPanel({ airframe, airframeId }: DimensionsPanelProps) {
   return (
     <section id="dimensions" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="rounded-lg border border-slate-200 bg-white p-6 space-y-4">
+      <div className="min-w-0 space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <h2 className="text-base font-semibold text-slate-900">
               <InfoExplainer
                 metricId="adg_iv_bounds"
@@ -106,12 +106,12 @@ export function DimensionsPanel({ airframe, airframeId }: DimensionsPanelProps) 
                 : String(val);
 
             return (
-              <div key={key} className="flex items-start justify-between gap-4 py-2.5">
-                <dt className="space-y-0.5">
+              <div key={key} className="flex flex-wrap items-start justify-between gap-2 py-2.5 sm:gap-4">
+                <dt className="min-w-0 space-y-0.5">
                   <div className="font-medium text-slate-800">{displayLabel}</div>
                   {meta?.hint && <div className="text-[11px] text-slate-500">{meta.hint}</div>}
                 </dt>
-                <dd className="text-right font-mono tabular-nums text-slate-900 max-w-xs shrink-0">
+                <dd className="max-w-full break-words text-right font-mono tabular-nums text-slate-900 sm:max-w-xs">
                   {formattedVal}
                 </dd>
               </div>
@@ -120,8 +120,8 @@ export function DimensionsPanel({ airframe, airframeId }: DimensionsPanelProps) 
         </dl>
       </div>
 
-      <div id="workflow" className="rounded-lg border border-slate-200 bg-white p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4">
+      <div id="workflow" className="min-w-0 space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-slate-900">
               How Every Number Is Built &amp; Audited
@@ -149,7 +149,7 @@ export function DimensionsPanel({ airframe, airframeId }: DimensionsPanelProps) 
             <InfoExplainer metricId="vspaero_lod" label="VSPAERO" airframeId={airframeId} compact /> solvers, and
             packaged cleanly into this dashboard.
           </p>
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800 space-y-1.5">
+          <div className="space-y-1.5 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800">
             <div>make validate      # Config, ADG IV, continuity &amp; clearance checks</div>
             <div>make sync-scripts  # Regenerate .vspscript builders from config/</div>
             <div>make export        # Export dist/aero_bundle.json atomically</div>

@@ -120,7 +120,7 @@ export function PolarChart({ cleanPolar, lngPolar, metric, airframeId }: PolarCh
         </div>
 
         {activeClean && activeLng && (
-          <div className="font-mono tabular-nums text-xs text-slate-700 shrink-0">
+          <div className="flex flex-wrap items-center gap-x-1 font-mono tabular-nums text-xs text-slate-700">
             AoA {activeClean.aoa_deg.toFixed(0)}°
             <span className="mx-2 text-slate-300">|</span>
             Clean {formatMetric(activeClean[metric], meta.decimals)}
@@ -130,88 +130,92 @@ export function PolarChart({ cleanPolar, lngPolar, metric, airframeId }: PolarCh
         )}
       </div>
 
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto cursor-crosshair select-none"
-        role="img"
-        aria-label={`Mach 0.80 ${meta.title} versus angle of attack`}
-      >
-        {yTickValues.map((tv) => {
-          const y = yScale(tv);
-          return (
-            <g key={tv}>
-              <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#e2e8f0" strokeWidth={1} />
-              <text
-                x={pad.left - 8}
-                y={y + 4}
-                textAnchor="end"
-                className="fill-slate-500 font-mono text-[10px] tabular-nums"
-              >
-                {tv.toFixed(metric === 'cd_w' ? 3 : metric === 'cl_w' ? 2 : 1)}
-              </text>
-            </g>
-          );
-        })}
-
-        {cleanPolar.map((p) => {
-          const x = xScale(p.aoa_deg);
-          const isHovered = Math.abs(hoveredAoa - p.aoa_deg) < 0.05;
-          return (
-            <g key={p.aoa_deg}>
-              <line
-                x1={x}
-                x2={x}
-                y1={pad.top}
-                y2={height - pad.bottom}
-                stroke={isHovered ? '#94a3b8' : '#f1f5f9'}
-                strokeWidth={1}
-              />
-              <text
-                x={x}
-                y={height - pad.bottom + 16}
-                textAnchor="middle"
-                className="fill-slate-500 font-mono text-[10px] tabular-nums"
-              >
-                {p.aoa_deg.toFixed(0)}°
-              </text>
-            </g>
-          );
-        })}
-
-        <path d={toPath(cleanPolar)} fill="none" stroke="#334155" strokeWidth={2} />
-        <path d={toPath(lngPolar)} fill="none" stroke="#2563eb" strokeWidth={2} strokeDasharray="6 4" />
-
-        {cleanPolar.map((p) => {
-          const lngP = lngPolar.find((lp) => Math.abs(lp.aoa_deg - p.aoa_deg) < 0.05);
-          const x = xScale(p.aoa_deg);
-          const isHovered = Math.abs(hoveredAoa - p.aoa_deg) < 0.05;
-          return (
-            <g key={`pt-${p.aoa_deg}`}>
-              <circle cx={x} cy={yScale(p[metric])} r={isHovered ? 4.5 : 3} fill="#334155" />
-              {lngP && (
-                <circle cx={x} cy={yScale(lngP[metric])} r={isHovered ? 4.5 : 3} fill="#2563eb" />
-              )}
-              <rect
-                x={x - plotW / (cleanPolar.length * 2)}
-                y={pad.top}
-                width={plotW / cleanPolar.length}
-                height={plotH}
-                fill="transparent"
-                onMouseEnter={() => setHoveredAoa(p.aoa_deg)}
-              />
-            </g>
-          );
-        })}
-
-        <text
-          x={pad.left + plotW / 2}
-          y={height - 4}
-          textAnchor="middle"
-          className="fill-slate-500 text-[11px]"
+      <p className="text-[11px] text-slate-500 sm:hidden">Swipe the chart to see every pitch angle.</p>
+      <div className="max-w-full overflow-x-auto" role="region" aria-label="Scrollable polar chart" tabIndex={0}>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-auto w-full min-w-[560px] cursor-crosshair select-none sm:min-w-0"
+          role="img"
+          aria-label={`Mach 0.80 ${meta.title} versus angle of attack`}
         >
-          Angle of Attack (deg)
-        </text>
-      </svg>
+          {yTickValues.map((tv) => {
+            const y = yScale(tv);
+            return (
+              <g key={tv}>
+                <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#e2e8f0" strokeWidth={1} />
+                <text
+                  x={pad.left - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  className="fill-slate-500 font-mono text-[10px] tabular-nums"
+                >
+                  {tv.toFixed(metric === 'cd_w' ? 3 : metric === 'cl_w' ? 2 : 1)}
+                </text>
+              </g>
+            );
+          })}
+
+          {cleanPolar.map((p) => {
+            const x = xScale(p.aoa_deg);
+            const isHovered = Math.abs(hoveredAoa - p.aoa_deg) < 0.05;
+            return (
+              <g key={p.aoa_deg}>
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={pad.top}
+                  y2={height - pad.bottom}
+                  stroke={isHovered ? '#94a3b8' : '#f1f5f9'}
+                  strokeWidth={1}
+                />
+                <text
+                  x={x}
+                  y={height - pad.bottom + 16}
+                  textAnchor="middle"
+                  className="fill-slate-500 font-mono text-[10px] tabular-nums"
+                >
+                  {p.aoa_deg.toFixed(0)}°
+                </text>
+              </g>
+            );
+          })}
+
+          <path d={toPath(cleanPolar)} fill="none" stroke="#334155" strokeWidth={2} />
+          <path d={toPath(lngPolar)} fill="none" stroke="#2563eb" strokeWidth={2} strokeDasharray="6 4" />
+
+          {cleanPolar.map((p) => {
+            const lngP = lngPolar.find((lp) => Math.abs(lp.aoa_deg - p.aoa_deg) < 0.05);
+            const x = xScale(p.aoa_deg);
+            const isHovered = Math.abs(hoveredAoa - p.aoa_deg) < 0.05;
+            return (
+              <g key={`pt-${p.aoa_deg}`}>
+                <circle cx={x} cy={yScale(p[metric])} r={isHovered ? 4.5 : 3} fill="#334155" />
+                {lngP && (
+                  <circle cx={x} cy={yScale(lngP[metric])} r={isHovered ? 4.5 : 3} fill="#2563eb" />
+                )}
+                <rect
+                  x={x - plotW / (cleanPolar.length * 2)}
+                  y={pad.top}
+                  width={plotW / cleanPolar.length}
+                  height={plotH}
+                  fill="transparent"
+                  onMouseEnter={() => setHoveredAoa(p.aoa_deg)}
+                  onPointerDown={() => setHoveredAoa(p.aoa_deg)}
+                />
+              </g>
+            );
+          })}
+
+          <text
+            x={pad.left + plotW / 2}
+            y={height - 4}
+            textAnchor="middle"
+            className="fill-slate-500 text-[11px]"
+          >
+            Angle of Attack (deg)
+          </text>
+        </svg>
+      </div>
     </div>
   );
 }

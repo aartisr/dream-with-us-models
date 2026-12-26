@@ -114,7 +114,7 @@ export function Vsp3ViewerPage() {
 
   return (
     <div
-      className="relative h-[calc(100vh-4rem)] w-full overflow-hidden bg-[#eef2f7]"
+      className="relative flex w-full flex-col bg-[#eef2f7] lg:block lg:h-[calc(100dvh-4rem)] lg:min-h-[480px] lg:overflow-hidden"
       onDragOver={(e) => {
         e.preventDefault();
       }}
@@ -124,82 +124,85 @@ export function Vsp3ViewerPage() {
         void handleFileSelected(file);
       }}
     >
-      <Vsp3ViewerCanvas
-        model={activeModel}
-        displayMode={displayMode}
-        explodeFactor={explodeFactor}
-        showGrid={showGrid}
-        autoRotate={autoRotate}
-        cameraRequest={cameraRequest}
-        onSelectPart={setSelectedPart}
-      />
+      <div className="relative h-[min(52dvh,420px)] min-h-64 w-full shrink-0 lg:absolute lg:inset-0 lg:h-full">
+        <Vsp3ViewerCanvas
+          model={activeModel}
+          displayMode={displayMode}
+          explodeFactor={explodeFactor}
+          showGrid={showGrid}
+          autoRotate={autoRotate}
+          cameraRequest={cameraRequest}
+          onSelectPart={setSelectedPart}
+        />
 
-      {/* Top-Left Minimal Model Telemetry Readout (pointer-events-none, no card clutter) */}
-      <div className="pointer-events-none absolute top-4 left-6 z-10 max-w-md space-y-1">
-        <div className="font-mono text-xs font-medium text-slate-600">
-          {activeModel ? activeModel.fileName : `${activeVariant.prefix}.vsp3`}
+        {/* Top-Left Minimal Model Telemetry Readout (pointer-events-none, no card clutter) */}
+        <div className="pointer-events-none absolute left-4 right-4 top-4 z-10 max-w-md space-y-1 lg:left-6 lg:right-auto">
+          <div className="break-all font-mono text-[11px] font-medium text-slate-600 sm:text-xs">
+            {activeModel ? activeModel.fileName : `${activeVariant.prefix}.vsp3`}
+          </div>
+          <h1 className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
+            {customModel ? customModel.vehicleName : selectedAirframe.name}
+          </h1>
+          {activeModel && (
+            <div className="flex flex-wrap gap-x-1 font-mono text-[11px] tabular-nums text-slate-600 sm:text-xs">
+              L {formatMetric(activeModel.bbox.xLen, 2)} m
+              <span className="mx-1.5 text-slate-400">×</span>
+              Span {formatMetric(activeModel.bbox.yLen, 2)} m
+              <span className="mx-1.5 text-slate-400">×</span>
+              H {formatMetric(activeModel.bbox.zLen, 2)} m
+              <span className="mx-1.5 text-slate-400">·</span>
+              {activeModel.geoms.length} Geoms
+            </div>
+          )}
         </div>
-        <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-          {customModel ? customModel.vehicleName : selectedAirframe.name}
-        </h1>
-        {activeModel && (
-          <div className="font-mono text-xs tabular-nums text-slate-600">
-            L {formatMetric(activeModel.bbox.xLen, 2)} m
-            <span className="mx-1.5 text-slate-400">×</span>
-            Span {formatMetric(activeModel.bbox.yLen, 2)} m
-            <span className="mx-1.5 text-slate-400">×</span>
-            H {formatMetric(activeModel.bbox.zLen, 2)} m
-            <span className="mx-1.5 text-slate-400">·</span>
-            {activeModel.geoms.length} Geoms
+
+        {/* Loading / Error State Overlay (never a blank void) */}
+        {!customModel && vspQuery.isPending && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#eef2f7]/80">
+            <div className="rounded-lg border border-slate-200 bg-white px-5 py-3 text-xs font-medium text-slate-700 shadow-sm">
+              Loading {activeVariant.prefix}.vsp3 geometry...
+            </div>
           </div>
         )}
+
+        {((!customModel && vspQuery.isError) || uploadError) && (
+          <div className="absolute left-4 right-4 top-24 z-30 max-w-md space-y-2 rounded-lg border border-red-200 bg-white p-4 shadow-md lg:left-6 lg:right-auto lg:top-20">
+            <div className="text-xs font-semibold text-red-700">Failed to load .vsp3 model</div>
+            <p className="text-xs text-slate-600">
+              {uploadError ??
+                (vspQuery.error instanceof Error ? vspQuery.error.message : 'Unknown XML error')}
+            </p>
+            <div className="flex items-center gap-2">
+              {!customModel && vspQuery.isError && (
+                <button
+                  type="button"
+                  onClick={() => void vspQuery.refetch()}
+                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                >
+                  Retry Fetch
+                </button>
+              )}
+              {uploadError && (
+                <button
+                  type="button"
+                  onClick={() => setUploadError(null)}
+                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Dismiss
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
       </div>
 
-      {/* Loading / Error State Overlay (never a blank void) */}
-      {!customModel && vspQuery.isPending && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#eef2f7]/80">
-          <div className="rounded-lg border border-slate-200 bg-white px-5 py-3 text-xs font-medium text-slate-700 shadow-sm">
-            Loading {activeVariant.prefix}.vsp3 geometry...
-          </div>
-        </div>
-      )}
-
-      {((!customModel && vspQuery.isError) || uploadError) && (
-        <div className="absolute top-20 left-6 z-30 max-w-md rounded-lg border border-red-200 bg-white p-4 shadow-md space-y-2">
-          <div className="text-xs font-semibold text-red-700">Failed to load .vsp3 model</div>
-          <p className="text-xs text-slate-600">
-            {uploadError ??
-              (vspQuery.error instanceof Error ? vspQuery.error.message : 'Unknown XML error')}
-          </p>
-          <div className="flex items-center gap-2">
-            {!customModel && vspQuery.isError && (
-              <button
-                type="button"
-                onClick={() => void vspQuery.refetch()}
-                className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-              >
-                Retry Fetch
-              </button>
-            )}
-            {uploadError && (
-              <button
-                type="button"
-                onClick={() => setUploadError(null)}
-                className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Dismiss
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Bottom Dock Container (selected part strip + collapsible toolbar) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex flex-col items-center gap-2 px-4">
+      {/* Controls flow below the viewport on phones and overlay it on larger screens. */}
+      <div className="relative z-20 flex flex-col items-center gap-2 px-3 py-3 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-4 lg:px-4 lg:py-0">
         {selectedPart && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs shadow-md">
+          <div className="pointer-events-auto flex w-full max-w-5xl flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md sm:gap-4 sm:px-4">
             <div className="flex items-center gap-2">
-              <span className="font-mono font-semibold text-slate-900">{selectedPart.name}</span>
+              <span className="break-all font-mono font-semibold text-slate-900">{selectedPart.name}</span>
               <span className="text-slate-400">·</span>
               <span className="text-slate-600">
                 {selectedPart.typeName}
@@ -256,9 +259,9 @@ export function Vsp3ViewerPage() {
         <div className="pointer-events-auto w-full max-w-5xl rounded-lg border border-slate-200 bg-white shadow-lg">
           {/* Dock Header / Collapse Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {/* Airframe selector */}
-              <div className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
+              <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-0.5">
                 {airframeEntries.map((item) => {
                   const active = !customModel && item.id === selectedId;
                   return (
@@ -305,7 +308,7 @@ export function Vsp3ViewerPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -358,7 +361,7 @@ export function Vsp3ViewerPage() {
           {!dockCollapsed && (
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 px-3 py-2.5">
               {/* Camera Views */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-slate-500 mr-1">View</span>
                 {(
                   [
@@ -392,7 +395,7 @@ export function Vsp3ViewerPage() {
               </div>
 
               {/* Display Mode */}
-              <div className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
+              <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-0.5">
                 {(
                   [
                     ['shaded', 'Shaded', Eye],

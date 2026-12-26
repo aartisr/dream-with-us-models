@@ -16,6 +16,7 @@ interface InfoExplainerProps {
 interface TooltipCoords {
   top: number;
   left: number;
+  width: number;
   placement: 'bottom' | 'top';
 }
 
@@ -40,9 +41,9 @@ export function InfoExplainer({
     const el = triggerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const tooltipWidth = 310;
-    const estimatedHeight = 205;
     const margin = 12;
+    const tooltipWidth = Math.min(310, window.innerWidth - margin * 2);
+    const estimatedHeight = 205;
 
     const spaceBelow = window.innerHeight - rect.bottom;
     const placement: 'bottom' | 'top' =
@@ -59,7 +60,7 @@ export function InfoExplainer({
           : rect.left;
 
     rawLeft = Math.max(margin, Math.min(window.innerWidth - tooltipWidth - margin, rawLeft));
-    setCoords({ top: rawTop, left: rawLeft, placement });
+    setCoords({ top: rawTop, left: rawLeft, width: tooltipWidth, placement });
   }, [align]);
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export function InfoExplainer({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 ${className}`}
+      className={`inline-flex max-w-full min-w-0 items-center gap-1 ${className}`}
       onMouseEnter={() => {
         updatePosition();
         setOpen(true);
@@ -91,14 +92,14 @@ export function InfoExplainer({
         ref={triggerRef}
         to="/guide"
         search={{ topic: metricId, airframe: airframeId }}
-        className={`group inline-flex items-center gap-1 rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+        className={`group inline-flex max-w-full min-w-0 items-center gap-1 rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
           compact
             ? 'text-inherit hover:text-blue-700'
             : 'border-b border-dotted border-slate-400 hover:border-blue-600 hover:text-blue-700'
         }`}
         aria-label={`Explain ${entry.term}`}
       >
-        {label && <span>{label}</span>}
+        {label && <span className="min-w-0 break-words">{label}</span>}
         <HelpCircle
           className={`shrink-0 text-slate-400 group-hover:text-blue-600 transition-colors ${
             compact ? 'h-3 w-3' : 'h-3.5 w-3.5'
@@ -117,7 +118,7 @@ export function InfoExplainer({
               position: 'fixed',
               top: coords.top,
               left: coords.left,
-              width: 310,
+              width: coords.width,
               transform: coords.placement === 'top' ? 'translateY(-100%)' : undefined,
             }}
             className="pointer-events-none z-50 rounded-lg border border-slate-700 bg-slate-900 p-3.5 text-left text-xs text-slate-100 shadow-2xl"

@@ -60,7 +60,7 @@ export function EngineeringGuidePage() {
   );
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-8 space-y-8">
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
       {/* Top Navigation & Live Airframe Context Switcher */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2 max-w-3xl">
@@ -108,7 +108,7 @@ export function EngineeringGuidePage() {
       </div>
 
       {/* Mission Brief: Why All This Matters for "Dream With Us" */}
-      <section className="rounded-lg border border-blue-200 bg-white p-6 space-y-5">
+      <section className="space-y-5 rounded-lg border border-blue-200 bg-white p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="space-y-1">
             <div className="text-xs font-semibold text-blue-700">
@@ -161,7 +161,7 @@ export function EngineeringGuidePage() {
       {/* Topic Jump Bar & Category Filter */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+          <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white p-1 lg:w-auto">
             <button
               type="button"
               onClick={() => setCategoryFilter('all')}
@@ -205,27 +205,27 @@ export function EngineeringGuidePage() {
               <article
                 key={item.id}
                 id={`topic-${item.id}`}
-                className={`rounded-lg border bg-white p-6 space-y-4 transition-all ${
+                className={`min-w-0 space-y-4 rounded-lg border bg-white p-4 transition-all sm:p-6 ${
                   isHighlighted
                     ? 'border-blue-500 ring-2 ring-blue-100 shadow-sm'
                     : 'border-slate-200'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[11px] font-medium text-blue-700">
                       {METRIC_CATEGORY_LABELS[item.category]}
                     </div>
                     <h3 className="mt-0.5 text-base font-semibold text-slate-900">{item.term}</h3>
                     <div className="text-xs text-slate-500">{item.plainTitle}</div>
                   </div>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700 shrink-0">
+                  <span className="max-w-24 shrink-0 break-words rounded bg-slate-100 px-2 py-0.5 text-right font-mono text-[11px] text-slate-700">
                     {item.unit}
                   </span>
                 </div>
 
                 {liveVal && (
-                  <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs tabular-nums text-slate-800">
+                  <div className="break-words rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs tabular-nums text-slate-800">
                     <span className="font-sans font-semibold text-slate-600 mr-2">
                       {selectedAirframe.name}:
                     </span>
@@ -252,7 +252,7 @@ export function EngineeringGuidePage() {
                       className="h-4 w-4 shrink-0 text-slate-500 mt-0.5"
                       aria-hidden="true"
                     />
-                    <div className="space-y-1.5 w-full">
+                    <div className="min-w-0 w-full space-y-1.5">
                       <div>
                         <span className="font-semibold text-slate-900">How it&apos;s calculated: </span>
                         {item.howCalculated}
