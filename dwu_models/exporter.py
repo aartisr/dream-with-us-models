@@ -70,23 +70,30 @@ class AeroBundleExporter:
             "airframes": airframes_payload,
         }
 
-    def export(self, out_path: Path | str | None = None) -> tuple[Path, dict[str, Any]]:
-        """Build and atomically write `dist/aero_bundle.json` (temp file + os.replace)."""
-        target = Path(out_path) if out_path is not None else (self.root / "dist" / "aero_bundle.json")
+    @staticmethod
+    def _write_atomic(target: Path, content: str) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
-        bundle = self.build_bundle()
-        serialized = json.dumps(bundle, indent=2) + "\n"
-
         fd, tmp_name = tempfile.mkstemp(
             dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp"
         )
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(serialized)
+                handle.write(content)
+            os.chmod(tmp_name, 0o644)
             os.replace(tmp_name, target)
         except Exception:
             if os.path.exists(tmp_name):
                 os.unlink(tmp_name)
             raise
+
+    def export(self, out_path: Path | str | None = None) -> tuple[Path, dict[str, Any]]:
+        """Build and atomically write `dist/aero_bundle.json` (and mirror to `src/data/`)."""
+        target = Path(out_path) if out_path is not None else (self.root / "dist" / "aero_bundle.json")
+        bundle = self.build_bundle()
+        serialized = json.dumps(bundle, indent=2) + "\n"
+
+        self._write_atomic(target, serialized)
+        if out_path is None and (self.root / "src").is_dir():
+            self._write_atomic(self.root / "src" / "data" / "aero_bundle.json", serialized)
 
         return target, bundle

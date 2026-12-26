@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "APEX-LNG OpenVSP Aero Explorer",
+  "description": "Interactive OpenVSP 3.57.1 widebody cryogenic freighter geometry and Mach 0.80 aerodynamic trade-study explorer.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

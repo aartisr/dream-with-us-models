@@ -22,8 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Export consolidated dist/aero_bundle.json.")
     parser.add_argument(
         "--out",
-        default=str(ROOT / "dist" / "aero_bundle.json"),
-        help="Output JSON path (default: dist/aero_bundle.json).",
+        default=None,
+        help="Output JSON path (default: dist/aero_bundle.json, mirrored to src/data/aero_bundle.json).",
     )
     args = parser.parse_args(argv)
 

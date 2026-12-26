@@ -1,37 +1,55 @@
-import { Download } from 'lucide-react';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { Box, Download, LineChart } from 'lucide-react';
 
 interface HeaderBarProps {
   title: string;
+  activeAirframe?: string;
   onExportJson: () => void;
 }
 
 /**
- * Three-zone navigation header adhering to single-row layout discipline.
+ * Three-zone top navigation header adhering to single-row layout discipline.
  */
-export function HeaderBar({ title, onExportJson }: HeaderBarProps) {
+export function HeaderBar({ title, activeAirframe, onExportJson }: HeaderBarProps) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isViewer = pathname === '/viewer';
+
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
-        <a
-          href="#overview"
+    <header className="h-16 border-b border-slate-200 bg-white">
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-8 px-6">
+        <Link
+          to="/"
+          search={activeAirframe ? { airframe: activeAirframe } : {}}
           className="text-base font-semibold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
         >
           {title}
-        </a>
+        </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm text-slate-600">
-          <a href="#overview" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
-            Overview
-          </a>
-          <a href="#analysis" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
-            Aerodynamics
-          </a>
-          <a href="#dimensions" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
-            Dimensions
-          </a>
-          <a href="#workflow" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
-            Pipeline
-          </a>
+        <nav className="flex items-center gap-6 text-sm" aria-label="Primary navigation">
+          <Link
+            to="/"
+            search={activeAirframe ? { airframe: activeAirframe } : {}}
+            className={`inline-flex items-center gap-1.5 py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              !isViewer
+                ? 'border-blue-600 font-medium text-slate-900'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <LineChart className="h-3.5 w-3.5" aria-hidden="true" />
+            Aero Explorer
+          </Link>
+          <Link
+            to="/viewer"
+            search={activeAirframe ? { airframe: activeAirframe, variant: 'lng' } : { variant: 'lng' }}
+            className={`inline-flex items-center gap-1.5 py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              isViewer
+                ? 'border-blue-600 font-medium text-slate-900'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Box className="h-3.5 w-3.5" aria-hidden="true" />
+            3D VSP3 Viewer
+          </Link>
         </nav>
 
         <div className="flex items-center shrink-0">
