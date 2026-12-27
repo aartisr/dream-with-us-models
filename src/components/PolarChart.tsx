@@ -115,7 +115,8 @@ export function PolarChart({ cleanPolar, lngPolar, metric, airframeId }: PolarCh
             </span>
           </div>
           <p className="text-[11px] text-slate-500">
-            {meta.plainHint} Hover along the chart to compare pitch angles (-2° to +8°).
+            {meta.plainHint} Hover along the chart to compare pitch angles (
+            {minAoa.toFixed(0)}° to {maxAoa >= 0 ? `+${maxAoa.toFixed(0)}` : maxAoa.toFixed(0)}°).
           </p>
         </div>
 

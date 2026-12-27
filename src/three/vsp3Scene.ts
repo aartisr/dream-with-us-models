@@ -9,7 +9,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { AeroPartRole, ParsedVsp3Model, VspGeomNode } from '../types/vsp3';
 import {
+  buildCockpitVisorGeometry,
+  buildCryoHardwareGeometries,
   buildGeomNodeGeometry,
+  buildNacellePylonGeometry,
+  buildTurbofanHardwareGeometries,
   createMirroredXZGeometry,
   createMirroredXZWireGeometry,
 } from './vsp3Geometry';
@@ -30,10 +34,23 @@ export interface SelectedPartInfo {
   };
 }
 
+interface PartMeshMeta {
+  color: number;
+  metalness: number;
+  roughness: number;
+  clearcoat: number;
+  opacity: number;
+  transparent: boolean;
+  emissive: number;
+  emissiveIntensity: number;
+  isLiquidCore?: boolean;
+}
+
 interface PartEntry {
   node: VspGeomNode;
   pivot: THREE.Group;
-  meshes: THREE.Mesh[];
+  cadMeshes: THREE.Mesh[];
+  hardwareMeshes: THREE.Mesh[];
   wireLines: THREE.LineSegments[];
   baseLocalPos: THREE.Vector3;
   explodeOffsetLocal: THREE.Vector3;
@@ -124,6 +141,7 @@ export class Vsp3ViewportEngine {
   private userHasOrbited = false;
 
   private displayMode: DisplayMode = 'shaded';
+  private hardwareDetail = true;
   private explodeTarget = 0;
   private explodeCurrent = 0;
   private autoRotate = false;
@@ -367,8 +385,9 @@ export class Vsp3ViewportEngine {
       const isSelected = part.node.id === this.selectedNodeId;
       const isHovered = part.node.id === hoveredNodeId;
 
-      for (const mesh of part.meshes) {
+      for (const mesh of [...part.cadMeshes, ...part.hardwareMeshes]) {
         const mat = mesh.material as THREE.MeshPhysicalMaterial;
+        const meta = mesh.userData.hwMeta as PartMeshMeta | undefined;
         if (isSelected) {
           mat.emissive.setHex(0x1d4ed8);
           mat.emissiveIntensity = 0.28;
@@ -376,8 +395,8 @@ export class Vsp3ViewportEngine {
           mat.emissive.setHex(0x2563eb);
           mat.emissiveIntensity = 0.14;
         } else {
-          mat.emissive.setHex(0x000000);
-          mat.emissiveIntensity = 0;
+          mat.emissive.setHex(meta?.emissive ?? 0x000000);
+          mat.emissiveIntensity = meta?.emissiveIntensity ?? 0;
         }
       }
     }
@@ -385,37 +404,71 @@ export class Vsp3ViewportEngine {
 
   private applyDisplayModeMaterials() {
     const hasCryoTank = this.parts.some((p) => p.node.role === 'cryo_tank');
+    const hasFairing = this.parts.some((p) => p.node.role === 'fairing');
+    const useHardware = this.hardwareDetail && this.displayMode !== 'wireframe';
 
     for (const part of this.parts) {
       const { role } = part.node;
       const base = part.baseMaterialProps;
+      const replaceCadWithHardware =
+        useHardware && role === 'nacelle' && part.hardwareMeshes.length > 0;
 
-      for (const mesh of part.meshes) {
+      for (const mesh of part.cadMeshes) {
         const mat = mesh.material as THREE.MeshPhysicalMaterial;
         if (this.displayMode === 'wireframe') {
           mat.color.setHex(0xf8fafc);
           mat.transparent = true;
           mat.opacity = role === 'cryo_tank' ? 0.48 : 0.18;
           mat.depthWrite = role === 'cryo_tank';
+          mesh.renderOrder = 0;
           mesh.visible = true;
+        } else if (replaceCadWithHardware) {
+          mesh.visible = false;
         } else if (this.displayMode === 'cutaway') {
           const isOuterShell =
-            role === 'fairing' || (role === 'fuselage' && hasCryoTank);
+            role === 'fairing' || (role === 'fuselage' && hasCryoTank && !hasFairing);
+          const isCryoShell = role === 'cryo_tank' && useHardware;
           mat.color.setHex(base.color);
-          mat.transparent = isOuterShell;
-          mat.opacity = role === 'fairing' ? 0.24 : role === 'fuselage' && hasCryoTank ? 0.3 : 1;
-          mat.depthWrite = !isOuterShell;
-          mesh.renderOrder = isOuterShell ? 4 : 1;
+          mat.transparent = isOuterShell || isCryoShell;
+          mat.opacity =
+            role === 'fairing'
+              ? 0.24
+              : isOuterShell
+                ? 0.30
+                : isCryoShell
+                  ? 0.46
+                  : 1;
+          mat.depthWrite = !(isOuterShell || isCryoShell);
+          mesh.renderOrder = isOuterShell ? 5 : isCryoShell ? 3 : 1;
           mesh.visible = true;
         } else {
+          const isCryoShell = role === 'cryo_tank' && useHardware;
           mat.color.setHex(base.color);
-          mat.transparent = base.transparent;
-          mat.opacity = base.opacity;
-          mat.depthWrite = true;
-          mesh.renderOrder = 0;
+          mat.transparent = base.transparent || isCryoShell;
+          mat.opacity = isCryoShell ? 0.46 : base.opacity;
+          mat.depthWrite = !isCryoShell;
+          mesh.renderOrder = isCryoShell ? 3 : 0;
           mesh.visible = true;
         }
         mat.needsUpdate = true;
+      }
+
+      for (const mesh of part.hardwareMeshes) {
+        const mat = mesh.material as THREE.MeshPhysicalMaterial;
+        const meta = mesh.userData.hwMeta as PartMeshMeta | undefined;
+        mesh.visible = useHardware;
+        if (useHardware && meta) {
+          mat.color.setHex(meta.color);
+          const isCutawayFade =
+            this.displayMode === 'cutaway' &&
+            hasCryoTank &&
+            (role === 'fairing' || (role === 'fuselage' && !hasFairing));
+          mat.transparent = meta.transparent || isCutawayFade;
+          mat.opacity = isCutawayFade ? Math.min(meta.opacity, 0.35) : meta.opacity;
+          mat.depthWrite = !mat.transparent;
+          mesh.renderOrder = meta.isLiquidCore ? 2 : isCutawayFade ? 5 : 1;
+          mat.needsUpdate = true;
+        }
       }
 
       for (const wire of part.wireLines) {
@@ -443,10 +496,46 @@ export class Vsp3ViewportEngine {
     }
   }
 
+  private makeHardwareMesh(
+    geom: THREE.BufferGeometry,
+    nodeId: string,
+    meta: PartMeshMeta,
+    castShadow = true,
+    doubleSide = false
+  ): THREE.Mesh {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: meta.color,
+      metalness: meta.metalness,
+      roughness: meta.roughness,
+      clearcoat: meta.clearcoat,
+      clearcoatRoughness: 0.16,
+      transparent: meta.transparent,
+      opacity: meta.opacity,
+      emissive: meta.emissive,
+      emissiveIntensity: meta.emissiveIntensity,
+      side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.castShadow = !this.isSoftwareGl && castShadow;
+    mesh.receiveShadow = !this.isSoftwareGl;
+    mesh.userData.nodeId = nodeId;
+    mesh.userData.hwMeta = meta;
+    return mesh;
+  }
+
   public loadModel(model: ParsedVsp3Model, resetCamera = true) {
     this.clearCurrentModel();
 
     const highDetail = !this.isSoftwareGl;
+    const wingMeshes: THREE.Mesh[] = [];
+    const nacelleUnderwingRecords: Array<{
+      node: VspGeomNode;
+      pivot: THREE.Group;
+      mirrorPivot?: THREE.Group;
+      partEntry: PartEntry;
+      length: number;
+      maxR: number;
+    }> = [];
 
     for (const node of model.geoms) {
       const pivot = new THREE.Group();
@@ -479,7 +568,8 @@ export class Vsp3ViewportEngine {
       primaryMesh.userData.nodeId = node.id;
       pivot.add(primaryMesh);
 
-      const meshes: THREE.Mesh[] = [primaryMesh];
+      const cadMeshes: THREE.Mesh[] = [primaryMesh];
+      const hardwareMeshes: THREE.Mesh[] = [];
       const wireLines: THREE.LineSegments[] = [];
 
       const createWire = (wireGeom: THREE.BufferGeometry) => {
@@ -494,6 +584,8 @@ export class Vsp3ViewportEngine {
       const primaryWire = createWire(primaryWireGeom);
       pivot.add(primaryWire);
       wireLines.push(primaryWire);
+
+      let mirrorPivotRef: THREE.Group | undefined;
 
       // Symmetrical XZ mirror copy (generated directly in world/fuselage plane across Y=0)
       if (node.symPlanarXZ) {
@@ -524,22 +616,214 @@ export class Vsp3ViewportEngine {
           // Also move mirrored pivot with explode offset via world-up relative helper on primary part
           mirroredMesh.userData.mirrorPivot = mirrorPivot;
           mirroredMesh.userData.mirrorBasePos = mirrorPivot.position.clone();
+          mirrorPivotRef = mirrorPivot;
         } else {
           pivot.add(mirroredMesh);
           const mirrorWire = createWire(mirroredWireGeom);
           pivot.add(mirrorWire);
           wireLines.push(mirrorWire);
         }
-        meshes.push(mirroredMesh);
+        cadMeshes.push(mirroredMesh);
+      }
+
+      if (node.role === 'wing') {
+        wingMeshes.push(...cadMeshes);
+      }
+
+      // Layer hardware details strictly conformed to this .vsp3 node's dimensions
+      if (node.role === 'fuselage') {
+        const visor = buildCockpitVisorGeometry(node);
+        if (visor) {
+          const glassMesh = this.makeHardwareMesh(
+            visor.glass,
+            node.id,
+            {
+              color: 0x0b1120,
+              metalness: 0.78,
+              roughness: 0.08,
+              clearcoat: 1.0,
+              opacity: 1,
+              transparent: false,
+              emissive: 0x000000,
+              emissiveIntensity: 0,
+            },
+            false,
+            true
+          );
+          const mullionMesh = this.makeHardwareMesh(
+            visor.mullion,
+            node.id,
+            {
+              color: 0xf4f7fb,
+              metalness: 0.16,
+              roughness: 0.28,
+              clearcoat: 0.6,
+              opacity: 1,
+              transparent: false,
+              emissive: 0x000000,
+              emissiveIntensity: 0,
+            },
+            false,
+            true
+          );
+          pivot.add(glassMesh, mullionMesh);
+          hardwareMeshes.push(glassMesh, mullionMesh);
+        }
+      } else if (node.typeName === 'Pod' && node.role === 'cryo_tank') {
+        const length = node.pod?.length ?? (node.bbox.xLen || 10);
+        const fineRatio = node.pod?.fineRatio ?? 10;
+        const maxR = Math.max(0.05, length / Math.max(0.4, fineRatio));
+        const cryoHw = buildCryoHardwareGeometries(length, maxR, highDetail);
+
+        const collarMeta: PartMeshMeta = {
+          color: 0x1e293b,
+          metalness: 0.72,
+          roughness: 0.34,
+          clearcoat: 0.2,
+          opacity: 1,
+          transparent: false,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+        };
+        const liqMeta: PartMeshMeta = {
+          color: 0x0ea5e9,
+          metalness: 0.18,
+          roughness: 0.2,
+          clearcoat: 0.4,
+          opacity: 0.88,
+          transparent: true,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.45,
+          isLiquidCore: true,
+        };
+
+        const addCryoToPivot = (targetPivot: THREE.Group, mirrored: boolean) => {
+          const collarsGeom = mirrored ? createMirroredXZGeometry(cryoHw.collars) : cryoHw.collars;
+          const liqGeom = mirrored ? createMirroredXZGeometry(cryoHw.liquidCore) : cryoHw.liquidCore;
+          const collarsMesh = this.makeHardwareMesh(collarsGeom, node.id, collarMeta, false);
+          const liqMesh = this.makeHardwareMesh(liqGeom, node.id, liqMeta, false);
+          targetPivot.add(collarsMesh, liqMesh);
+          hardwareMeshes.push(collarsMesh, liqMesh);
+        };
+
+        addCryoToPivot(pivot, false);
+        if (mirrorPivotRef) {
+          addCryoToPivot(mirrorPivotRef, true);
+        }
+      } else if (node.typeName === 'Pod' && node.role === 'nacelle') {
+        const length = node.pod?.length ?? (node.bbox.xLen || 4.65);
+        const fineRatio = node.pod?.fineRatio ?? 3.5;
+        const maxR = Math.max(0.05, length / Math.max(0.4, fineRatio));
+        const tf = buildTurbofanHardwareGeometries(length, maxR, highDetail);
+
+        const cowlMeta: PartMeshMeta = {
+          color: 0xcbd5e1,
+          metalness: 0.42,
+          roughness: 0.28,
+          clearcoat: 0.5,
+          opacity: 1,
+          transparent: false,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+        };
+        const lipMeta: PartMeshMeta = {
+          color: 0xf8fafc,
+          metalness: 0.88,
+          roughness: 0.14,
+          clearcoat: 0.65,
+          opacity: 1,
+          transparent: false,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+        };
+        const darkMeta: PartMeshMeta = {
+          color: 0x1e293b,
+          metalness: 0.72,
+          roughness: 0.36,
+          clearcoat: 0.15,
+          opacity: 1,
+          transparent: false,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+        };
+        const spinnerMeta: PartMeshMeta = {
+          color: 0x94a3b8,
+          metalness: 0.78,
+          roughness: 0.24,
+          clearcoat: 0.35,
+          opacity: 1,
+          transparent: false,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+        };
+
+        const addTurbofanToPivot = (targetPivot: THREE.Group, mirrored: boolean) => {
+          const cowlM = this.makeHardwareMesh(
+            mirrored ? tf.cowl.clone() : tf.cowl,
+            node.id,
+            cowlMeta,
+            true,
+            true
+          );
+          const lipM = this.makeHardwareMesh(
+            mirrored ? tf.lipRing.clone() : tf.lipRing,
+            node.id,
+            lipMeta,
+            true
+          );
+          const fanM = this.makeHardwareMesh(
+            mirrored ? tf.fanDisk.clone() : tf.fanDisk,
+            node.id,
+            darkMeta,
+            false
+          );
+          const spinM = this.makeHardwareMesh(
+            mirrored ? tf.spinner.clone() : tf.spinner,
+            node.id,
+            spinnerMeta,
+            false
+          );
+          const coreM = this.makeHardwareMesh(
+            mirrored ? tf.coreNozzle.clone() : tf.coreNozzle,
+            node.id,
+            darkMeta,
+            true
+          );
+          const plugM = this.makeHardwareMesh(
+            mirrored ? tf.exhaustPlug.clone() : tf.exhaustPlug,
+            node.id,
+            darkMeta,
+            false
+          );
+          targetPivot.add(cowlM, lipM, fanM, spinM, coreM, plugM);
+          hardwareMeshes.push(cowlM, lipM, fanM, spinM, coreM, plugM);
+        };
+
+        addTurbofanToPivot(pivot, false);
+        if (mirrorPivotRef) {
+          addTurbofanToPivot(mirrorPivotRef, true);
+        }
+
+        if (Math.abs(node.xform.y) > 1.5) {
+          nacelleUnderwingRecords.push({
+            node,
+            pivot,
+            mirrorPivot: mirrorPivotRef,
+            partEntry: null as unknown as PartEntry,
+            length,
+            maxR,
+          });
+        }
       }
 
       this.aircraftNative.add(pivot);
-      this.clickableMeshes.push(...meshes);
+      this.clickableMeshes.push(...cadMeshes, ...hardwareMeshes);
 
-      this.parts.push({
+      const entry: PartEntry = {
         node,
         pivot,
-        meshes,
+        cadMeshes,
+        hardwareMeshes,
         wireLines,
         baseLocalPos: basePos,
         explodeOffsetLocal: getExplodeOffsetVsp(node.role),
@@ -548,7 +832,79 @@ export class Vsp3ViewportEngine {
           opacity: 1,
           transparent: false,
         },
-      });
+      };
+      this.parts.push(entry);
+
+      const pendingNac = nacelleUnderwingRecords[nacelleUnderwingRecords.length - 1];
+      if (pendingNac && pendingNac.node === node) {
+        pendingNac.partEntry = entry;
+      }
+    }
+
+    // Raycast from underwing nacelles upward (scanning aft from cowl into the swept .vsp3 wing underside)
+    if (nacelleUnderwingRecords.length > 0 && wingMeshes.length > 0) {
+      this.aircraftFrame.position.set(0, 0, 0);
+      this.aircraftFrame.updateMatrixWorld(true);
+      const upRaycaster = new THREE.Raycaster();
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const probeFracs = [0.65, 0.85, 1.05, 1.25, 1.45, 1.65];
+
+      for (const rec of nacelleUnderwingRecords) {
+        let firstHitDist: number | null = null;
+        let firstHitFrac = 0.85;
+        let aftHitDist: number | null = null;
+
+        for (const frac of probeFracs) {
+          const probeLocal = new THREE.Vector3(rec.length * frac, 0, rec.maxR * 0.48);
+          const probeWorld = rec.pivot.localToWorld(probeLocal);
+          upRaycaster.set(probeWorld, worldUp);
+          const hits = upRaycaster.intersectObjects(wingMeshes, false);
+          if (hits.length > 0 && hits[0].distance > 0.12 && hits[0].distance < 7.5) {
+            if (firstHitDist === null) {
+              firstHitDist = hits[0].distance;
+              firstHitFrac = frac;
+            } else {
+              aftHitDist = hits[0].distance;
+              break;
+            }
+          }
+        }
+
+        if (firstHitDist !== null) {
+          const spanDist = Math.max(firstHitDist, aftHitDist ?? firstHitDist);
+          const bottomZ = rec.maxR * 0.48;
+          const topZ = bottomZ + spanDist + 0.2;
+          const attachBaseX = rec.length * 0.30;
+          const pylonChord = rec.length * 0.62;
+          const pylonThick = Math.max(0.24, rec.maxR * 0.26);
+          const pylonSweep = Math.max(0.08 * rec.length, (firstHitFrac + 0.08) * rec.length - attachBaseX);
+          const pylonMeta: PartMeshMeta = {
+            color: 0x334155,
+            metalness: 0.68,
+            roughness: 0.36,
+            clearcoat: 0.2,
+            opacity: 1,
+            transparent: false,
+            emissive: 0x000000,
+            emissiveIntensity: 0,
+          };
+
+          const pylonGeom = buildNacellePylonGeometry(pylonChord, pylonThick, bottomZ, topZ, pylonSweep);
+          const primaryPylon = this.makeHardwareMesh(pylonGeom, rec.node.id, pylonMeta, true);
+          primaryPylon.position.set(attachBaseX, 0, 0);
+          rec.pivot.add(primaryPylon);
+          rec.partEntry.hardwareMeshes.push(primaryPylon);
+          this.clickableMeshes.push(primaryPylon);
+
+          if (rec.mirrorPivot) {
+            const mirroredPylon = this.makeHardwareMesh(pylonGeom.clone(), rec.node.id, pylonMeta, true);
+            mirroredPylon.position.set(attachBaseX, 0, 0);
+            rec.mirrorPivot.add(mirroredPylon);
+            rec.partEntry.hardwareMeshes.push(mirroredPylon);
+            this.clickableMeshes.push(mirroredPylon);
+          }
+        }
+      }
     }
 
     // Center the assembled aircraft nicely above the hangar grid (y = 0)
@@ -571,10 +927,16 @@ export class Vsp3ViewportEngine {
     this.modelRadius = Math.max(1.5, centeredSphere.radius);
     this.centerY = centeredSphere.center.y;
 
-    // Locate cryo tank bounds in world coordinates for the "Cryo" camera preset
+    // Locate cryo tank bounds in world coordinates (including mirrored twin pivots) for the "Cryo Tank" camera preset
     const cryoPart = this.parts.find((p) => p.node.role === 'cryo_tank');
     if (cryoPart) {
       this.cryoBox.setFromObject(cryoPart.pivot);
+      for (const mesh of cryoPart.cadMeshes) {
+        const mp = mesh.userData.mirrorPivot as THREE.Group | undefined;
+        if (mp) {
+          this.cryoBox.expandByObject(mp);
+        }
+      }
       this.hasCryoPart = !this.cryoBox.isEmpty();
     } else {
       this.cryoBox.copy(centeredBox);
@@ -625,7 +987,7 @@ export class Vsp3ViewportEngine {
 
   private clearCurrentModel() {
     for (const part of this.parts) {
-      for (const mesh of part.meshes) {
+      for (const mesh of [...part.cadMeshes, ...part.hardwareMeshes]) {
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
         const mp = mesh.userData.mirrorPivot as THREE.Group | undefined;
@@ -649,7 +1011,7 @@ export class Vsp3ViewportEngine {
         .copy(part.baseLocalPos)
         .addScaledVector(part.explodeOffsetLocal, this.explodeCurrent);
 
-      for (const mesh of part.meshes) {
+      for (const mesh of part.cadMeshes) {
         const mp = mesh.userData.mirrorPivot as THREE.Group | undefined;
         const mBase = mesh.userData.mirrorBasePos as THREE.Vector3 | undefined;
         if (mp && mBase) {
@@ -661,6 +1023,12 @@ export class Vsp3ViewportEngine {
 
   public setDisplayMode(mode: DisplayMode) {
     this.displayMode = mode;
+    this.applyDisplayModeMaterials();
+    this.requestRender();
+  }
+
+  public setHardwareDetail(enabled: boolean) {
+    this.hardwareDetail = enabled;
     this.applyDisplayModeMaterials();
     this.requestRender();
   }

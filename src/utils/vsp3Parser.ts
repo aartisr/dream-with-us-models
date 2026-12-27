@@ -80,16 +80,19 @@ function parseXForm(parmContainer: Element | null): VspXForm {
 export function classifyAeroRole(name: string, typeName: VspGeomType): AeroPartRole {
   const lower = name.toLowerCase();
   if (lower.includes('fairing') || lower.includes('spine')) return 'fairing';
-  if (lower.includes('lng') || lower.includes('vessel') || lower.includes('cryo') || lower.includes('tank')) {
-    return 'cryo_tank';
-  }
-  if (lower.includes('nacelle') || lower.includes('engine') || lower.includes('cf6')) return 'nacelle';
-  if (typeName === 'Fuselage' || lower.includes('fuselage')) return 'fuselage';
   if (typeName === 'Wing') {
     if (lower.includes('vertical') || lower.includes('vstab') || lower.includes('fin')) return 'vstab';
     if (lower.includes('horizontal') || lower.includes('hstab') || lower.includes('tailplane')) return 'hstab';
     return 'wing';
   }
+  if (typeName === 'Fuselage') {
+    return 'fuselage';
+  }
+  if (lower.includes('nacelle') || lower.includes('engine') || lower.includes('cf6')) return 'nacelle';
+  if (lower.includes('vessel') || lower.includes('cryo') || lower.includes('tank') || lower.includes('lng')) {
+    return 'cryo_tank';
+  }
+  if (lower.includes('fuselage')) return 'fuselage';
   return 'other';
 }
 
@@ -259,7 +262,7 @@ export function parseVsp3Xml(xmlText: string, fileName = 'model.vsp3'): ParsedVs
     const bbox = parseBBox(pc);
     const xform = parseXForm(pc);
     const symEl = directChild(pc, 'Sym');
-    const symPlanarXZ = Math.round(readParmVal(symEl, 'Sym_Planar_Flag', 0)) === 2;
+    const symPlanarXZ = (Math.round(readParmVal(symEl, 'Sym_Planar_Flag', 0)) & 2) !== 0;
     const shapeEl = directChild(pc, 'Shape');
     const tessU = Math.max(8, Math.round(readParmVal(shapeEl, 'Tess_U', 24)));
     const tessW = Math.max(12, Math.round(readParmVal(shapeEl, 'Tess_W', 24)));

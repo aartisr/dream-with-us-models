@@ -15,6 +15,7 @@ export interface CameraRequest {
 interface Vsp3ViewerCanvasProps {
   model: ParsedVsp3Model | null;
   displayMode: DisplayMode;
+  hardwareDetail: boolean;
   explodeFactor: number;
   showGrid: boolean;
   autoRotate: boolean;
@@ -28,6 +29,7 @@ interface Vsp3ViewerCanvasProps {
 export function Vsp3ViewerCanvas({
   model,
   displayMode,
+  hardwareDetail,
   explodeFactor,
   showGrid,
   autoRotate,
@@ -72,6 +74,10 @@ export function Vsp3ViewerCanvas({
   useEffect(() => {
     engineRef.current?.setDisplayMode(displayMode);
   }, [displayMode]);
+
+  useEffect(() => {
+    engineRef.current?.setHardwareDetail(hardwareDetail);
+  }, [hardwareDetail]);
 
   useEffect(() => {
     engineRef.current?.setExplodeFactor(explodeFactor);

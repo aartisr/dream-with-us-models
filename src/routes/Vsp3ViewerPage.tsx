@@ -53,6 +53,7 @@ export function Vsp3ViewerPage() {
   const [customModel, setCustomModel] = useState<ParsedVsp3Model | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('shaded');
+  const [hardwareDetail, setHardwareDetail] = useState<boolean>(true);
   const [explodeFactor, setExplodeFactor] = useState<number>(0);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
@@ -128,6 +129,7 @@ export function Vsp3ViewerPage() {
         <Vsp3ViewerCanvas
           model={activeModel}
           displayMode={displayMode}
+          hardwareDetail={hardwareDetail}
           explodeFactor={explodeFactor}
           showGrid={showGrid}
           autoRotate={autoRotate}
@@ -395,28 +397,68 @@ export function Vsp3ViewerPage() {
               </div>
 
               {/* Display Mode */}
-              <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-0.5">
-                {(
-                  [
-                    ['shaded', 'Shaded', Eye],
-                    ['cutaway', 'Cutaway', Layers],
-                    ['wireframe', 'Wireframe', Grid3x3],
-                  ] as const
-                ).map(([modeKey, label, Icon]) => (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-0.5">
+                  {(
+                    [
+                      ['shaded', 'Shaded', Eye],
+                      ['cutaway', 'Cutaway', Layers],
+                      ['wireframe', 'Wireframe', Grid3x3],
+                    ] as const
+                  ).map(([modeKey, label, Icon]) => (
+                    <button
+                      key={modeKey}
+                      type="button"
+                      onClick={() => setDisplayMode(modeKey)}
+                      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        displayMode === modeKey
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon className="h-3 w-3" aria-hidden="true" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Hardware Detail vs Raw CAD Pods */}
+                <div
+                  className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5"
+                  role="group"
+                  aria-label="Geometry detail"
+                >
                   <button
-                    key={modeKey}
                     type="button"
-                    onClick={() => setDisplayMode(modeKey)}
-                    className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      displayMode === modeKey
+                    onClick={() => {
+                      setHardwareDetail(true);
+                      if (displayMode === 'wireframe') setDisplayMode('shaded');
+                    }}
+                    title="Overlay open-inlet turbofans, pylons, cockpit glass, and cryo tank internals onto exact .vsp3 geometry"
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      hardwareDetail && displayMode !== 'wireframe'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <Icon className="h-3 w-3" aria-hidden="true" />
-                    {label}
+                    Hardware
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHardwareDetail(false);
+                      if (displayMode === 'wireframe') setDisplayMode('shaded');
+                    }}
+                    title="Render strictly unmodified OpenVSP .vsp3 Sears-Haack pods and bare fuselage surfaces"
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      !hardwareDetail && displayMode !== 'wireframe'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Raw CAD
+                  </button>
+                </div>
               </div>
 
               {/* Explode + Utilities */}
@@ -467,6 +509,7 @@ export function Vsp3ViewerPage() {
                   onClick={() => {
                     setExplodeFactor(0);
                     setDisplayMode('shaded');
+                    setHardwareDetail(true);
                     setAutoRotate(false);
                     setSelectedPart(null);
                     triggerCamera('iso');

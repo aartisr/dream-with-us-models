@@ -544,3 +544,263 @@ export function buildGeomNodeGeometry(node: VspGeomNode, highDetail: boolean): B
   const box = new THREE.BoxGeometry(Math.max(0.5, xLen), Math.max(0.5, yLen), Math.max(0.5, zLen));
   return { surface: box, wire: new THREE.EdgesGeometry(box, 10) };
 }
+
+export interface TurbofanHardwareGeometries {
+  cowl: THREE.BufferGeometry;
+  lipRing: THREE.BufferGeometry;
+  fanDisk: THREE.BufferGeometry;
+  spinner: THREE.BufferGeometry;
+  coreNozzle: THREE.BufferGeometry;
+  exhaustPlug: THREE.BufferGeometry;
+}
+
+/**
+ * Builds an open-inlet turbofan assembly scaled strictly to a parsed OpenVSP Pod's
+ * exact Length and outer radius (Length / FineRatio) in OpenVSP local (+X aft) coordinates.
+ */
+export function buildTurbofanHardwareGeometries(
+  length: number,
+  maxR: number,
+  highDetail: boolean
+): TurbofanHardwareGeometries {
+  const ringSegs = highDetail ? 36 : 24;
+  // OpenVSP tail-mounted S-ducts (e.g. MD-11F No.2 at 8.65m) have much higher fineness ratios
+  const isLongTailDuct = length / Math.max(0.1, maxR) > 4.6;
+
+  // LatheGeometry revolves (radius, y) around +Y; rotating -90 deg around Z maps +Y -> +X (aft)
+  const cowlLen = isLongTailDuct ? length * 0.90 : length * 0.78;
+  const profile: THREE.Vector2[] = [
+    new THREE.Vector2(maxR * 0.80, cowlLen * 0.34), // inner fan duct start
+    new THREE.Vector2(maxR * 0.85, cowlLen * 0.04), // inner intake throat
+    new THREE.Vector2(maxR * 0.88, 0.0), // intake highlight front edge
+    new THREE.Vector2(maxR * 0.96, cowlLen * 0.07),
+    new THREE.Vector2(maxR, cowlLen * 0.24), // max outer fan cowl diameter (= 2*maxR)
+    new THREE.Vector2(maxR * 0.99, cowlLen * 0.56),
+    new THREE.Vector2(maxR * 0.90, cowlLen * 0.82),
+    new THREE.Vector2(maxR * 0.76, cowlLen), // aft bypass nozzle trailing edge
+    new THREE.Vector2(maxR * 0.72, cowlLen),
+    new THREE.Vector2(maxR * 0.80, cowlLen * 0.60),
+    new THREE.Vector2(maxR * 0.80, cowlLen * 0.34),
+  ];
+
+  const cowl = new THREE.LatheGeometry(profile, ringSegs);
+  cowl.rotateZ(-Math.PI / 2);
+  cowl.computeVertexNormals();
+
+  // Polished metallic intake lip ring at X = 0
+  const lipRing = new THREE.TorusGeometry(maxR * 0.88, maxR * 0.042, 10, ringSegs);
+  lipRing.rotateY(Math.PI / 2);
+  lipRing.translate(cowlLen * 0.012, 0, 0);
+
+  // Dark titanium fan disk inside intake throat
+  const fanDisk = new THREE.CylinderGeometry(maxR * 0.81, maxR * 0.81, length * 0.03, ringSegs);
+  fanDisk.rotateZ(-Math.PI / 2);
+  fanDisk.translate(cowlLen * 0.28, 0, 0);
+
+  // Nose spinner cone pointing forward (-X)
+  const spinnerLen = Math.min(maxR * 0.72, cowlLen * 0.19);
+  const spinner = new THREE.ConeGeometry(maxR * 0.26, spinnerLen, 20);
+  spinner.rotateZ(Math.PI / 2);
+  spinner.translate(cowlLen * 0.28 - spinnerLen * 0.5, 0, 0);
+
+  // Aft dark turbine core nozzle extending to full Pod length
+  const coreStart = cowlLen * 0.88;
+  const coreEnd = length * 0.94;
+  const coreLen = Math.max(0.25, coreEnd - coreStart);
+  const coreNozzle = new THREE.CylinderGeometry(maxR * 0.56, maxR * 0.40, coreLen, ringSegs);
+  coreNozzle.rotateZ(-Math.PI / 2);
+  coreNozzle.translate(coreStart + coreLen * 0.5, 0, 0);
+
+  // Central exhaust tailcone plug ending cleanly at X = length
+  const plugLen = Math.max(0.25, length - coreEnd + coreLen * 0.2);
+  const exhaustPlug = new THREE.ConeGeometry(maxR * 0.24, plugLen, 18);
+  exhaustPlug.rotateZ(-Math.PI / 2);
+  exhaustPlug.translate(length - plugLen * 0.5, 0, 0);
+
+  return { cowl, lipRing, fanDisk, spinner, coreNozzle, exhaustPlug };
+}
+
+/**
+ * Builds an aerodynamic swept underwing pylon connecting a nacelle cowl crown (z = bottomZ)
+ * upward into the exact OpenVSP wing lower surface (z = topZ) in OpenVSP native coordinates.
+ */
+export function buildNacellePylonGeometry(
+  chord: number,
+  thickness: number,
+  bottomZ: number,
+  topZ: number,
+  sweepX: number
+): THREE.BufferGeometry {
+  const halfT = Math.max(0.06, thickness * 0.5);
+  const shape = new THREE.Shape();
+  // 2D airfoil-like slender strut cross-section in XZ, then extruded along Y thickness
+  shape.moveTo(0, bottomZ);
+  shape.lineTo(chord, bottomZ + Math.max(0.05, (topZ - bottomZ) * 0.12));
+  shape.lineTo(chord + sweepX, topZ);
+  shape.lineTo(sweepX, topZ);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: halfT * 2,
+    bevelEnabled: true,
+    bevelThickness: halfT * 0.35,
+    bevelSize: halfT * 0.25,
+    bevelSegments: 2,
+    steps: 1,
+  });
+  // Center extrusion along Z then rotate +90deg around X so (x, y_shape, z) -> (x_vsp, y_thick, z_height)
+  geo.translate(0, 0, -halfT);
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export interface CryoHardwareGeometries {
+  collars: THREE.BufferGeometry;
+  liquidCore: THREE.BufferGeometry;
+}
+
+/**
+ * Builds structural mounting collars and an internal liquid LNG core fitted inside
+ * an OpenVSP cryo_tank Pod's exact Length and radius.
+ */
+export function buildCryoHardwareGeometries(
+  length: number,
+  maxR: number,
+  highDetail: boolean
+): CryoHardwareGeometries {
+  const radialSegs = highDetail ? 32 : 20;
+  // Inner cryogenic liquid cylinder (~82% radius, enclosed inside torispherical domes)
+  const coreLen = Math.max(0.4, length - maxR * 2.1);
+  const liquidCore = new THREE.CylinderGeometry(maxR * 0.80, maxR * 0.80, coreLen, radialSegs);
+  liquidCore.rotateZ(-Math.PI / 2);
+  liquidCore.translate(length * 0.5, 0, 0);
+
+  // Combine 3 structural AlLi mounting saddle rings into one BufferGeometry for low draw calls
+  const collarPositions = [0.24, 0.5, 0.76];
+  const mergedPositions: number[] = [];
+  const mergedNormals: number[] = [];
+  const mergedIndices: number[] = [];
+  let vertexOffset = 0;
+
+  for (const frac of collarPositions) {
+    const ring = new THREE.TorusGeometry(maxR * 1.03, Math.max(0.035, maxR * 0.05), 8, radialSegs);
+    ring.rotateY(Math.PI / 2);
+    ring.translate(length * frac, 0, 0);
+    const pos = ring.attributes.position;
+    const norm = ring.attributes.normal;
+    const idx = ring.getIndex();
+    for (let i = 0; i < pos.count; i += 1) {
+      mergedPositions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+      mergedNormals.push(norm.getX(i), norm.getY(i), norm.getZ(i));
+    }
+    if (idx) {
+      for (let i = 0; i < idx.count; i += 1) {
+        mergedIndices.push(idx.getX(i) + vertexOffset);
+      }
+    }
+    vertexOffset += pos.count;
+    ring.dispose();
+  }
+
+  const collars = new THREE.BufferGeometry();
+  collars.setAttribute('position', new THREE.Float32BufferAttribute(mergedPositions, 3));
+  collars.setAttribute('normal', new THREE.Float32BufferAttribute(mergedNormals, 3));
+  collars.setIndex(mergedIndices);
+
+  return { collars, liquidCore };
+}
+
+/**
+ * Conforms a flush flight-deck windshield visor and center mullion directly onto the
+ * OpenVSP fuselage's monotone Hermite nose loft (returning null for short/simple shapes).
+ */
+export function buildCockpitVisorGeometry(node: VspGeomNode): {
+  glass: THREE.BufferGeometry;
+  mullion: THREE.BufferGeometry;
+} | null {
+  const stations = node.fuselageStations ?? [];
+  if (stations.length < 5) return null;
+
+  const xs = stations.map((s) => s.xLocPct * s.refLength);
+  const totalLen = xs[xs.length - 1] - xs[0];
+  if (totalLen < 18) return null;
+
+  const ys = stations.map((s) => s.yLocPct * s.refLength);
+  const zs = stations.map((s) => s.zLocPct * s.refLength);
+  const widths = stations.map((s) => Math.max(0.02, s.width));
+  const heights = stations.map((s) => Math.max(0.02, s.height));
+  const mTops = stations.map((s) => s.superM);
+  const nTops = stations.map((s) => s.superN);
+
+  const interpY = createMonotoneInterpolator(xs, ys);
+  const interpZ = createMonotoneInterpolator(xs, zs);
+  const interpW = createMonotoneInterpolator(xs, widths);
+  const interpH = createMonotoneInterpolator(xs, heights);
+  const interpMTop = createMonotoneInterpolator(xs, mTops);
+  const interpNTop = createMonotoneInterpolator(xs, nTops);
+
+  const xStart = xs[0] + totalLen * 0.068;
+  const xEnd = xs[0] + totalLen * 0.104;
+  const axialSteps = 6;
+  const arcSteps = 18;
+  const radialOffset = 0.028;
+
+  const evalSurfacePoint = (x: number, theta: number, extraOffset = 0): THREE.Vector3 => {
+    const cy = interpY(x);
+    const cz = interpZ(x);
+    const rx = Math.max(0.05, interpW(x) * 0.5) + radialOffset + extraOffset;
+    const rz = Math.max(0.05, interpH(x) * 0.5) + radialOffset + extraOffset;
+    const m = Math.max(1.2, interpMTop(x));
+    const n = Math.max(1.2, interpNTop(x));
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const py = cy + rx * Math.sign(sinT) * Math.pow(Math.abs(sinT), 2 / m);
+    const pz = cz + rz * Math.sign(cosT) * Math.pow(Math.abs(cosT), 2 / n);
+    return new THREE.Vector3(x, py, pz);
+  };
+
+  const buildPatch = (
+    maxHalfAngleRad: number,
+    axialFracStart: number,
+    axialFracEnd: number,
+    extraOffset: number
+  ): THREE.BufferGeometry => {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i <= axialSteps; i += 1) {
+      const u = i / axialSteps;
+      const frac = axialFracStart + (axialFracEnd - axialFracStart) * u;
+      const x = xStart + (xEnd - xStart) * frac;
+      // Taper aft eyebrow smoothly so side windows have a classic swept flight-deck silhouette
+      const halfAngle = maxHalfAngleRad * (u < 0.7 ? 0.92 + 0.08 * (u / 0.7) : 1.0 - 0.16 * ((u - 0.7) / 0.3));
+      for (let j = 0; j <= arcSteps; j += 1) {
+        const v = j / arcSteps;
+        const theta = -halfAngle + v * 2 * halfAngle;
+        const pt = evalSurfacePoint(x, theta, extraOffset);
+        positions.push(pt.x, pt.y, pt.z);
+      }
+    }
+    const stride = arcSteps + 1;
+    for (let i = 0; i < axialSteps; i += 1) {
+      for (let j = 0; j < arcSteps; j += 1) {
+        const a = i * stride + j;
+        const b = (i + 1) * stride + j;
+        const c = (i + 1) * stride + (j + 1);
+        const d = i * stride + (j + 1);
+        indices.push(a, b, c, a, c, d);
+      }
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geom.setIndex(indices);
+    geom.computeVertexNormals();
+    return geom;
+  };
+
+  const glass = buildPatch(0.76, 0.0, 1.0, 0);
+  const mullion = buildPatch(0.032, 0.0, 1.0, 0.008);
+  return { glass, mullion };
+}
+
+

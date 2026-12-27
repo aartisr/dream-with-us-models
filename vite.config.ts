@@ -47,7 +47,15 @@ export default defineConfig(() => {
         configureServer(server) {
           server.middlewares.use('/models', (req, res, next) => {
             const rawUrl = req.url?.split('?')[0] ?? '';
-            const safeName = path.basename(decodeURIComponent(rawUrl));
+            let decodedUrl: string;
+            try {
+              decodedUrl = decodeURIComponent(rawUrl);
+            } catch {
+              res.statusCode = 400;
+              res.end('Invalid URL encoding');
+              return;
+            }
+            const safeName = path.basename(decodedUrl);
             if (!safeName.endsWith('.vsp3')) {
               return next();
             }
