@@ -23,11 +23,10 @@ The repository separates **parametric model definitions** from **archived OpenVS
 | **Tier 1 — Geometry, Topology, Overrides & Constraints** | `config/<airframe-id>/spec.json`<br>`config/<airframe-id>/fuselage_xsec.csv`<br>`config/<airframe-id>/fairing_xsec.csv` | `dwu_models/config_loader.py`<br>`dwu_models/validators.py` | • `models/build_*.vspscript` (`make sync-scripts`)<br>• `models/build_*_vsp.py` (via `models/_vsp_wrapper.py`)<br>• In-memory `AirframeSpec` / `VariantGeometrySpec` |
 | **Tier 2 — Archived OpenVSP 3.57.1 Numerical Outputs** | `models/*.vsp3`<br>`models/*_CompGeom.csv`<br>`models/*_ParasiteBuildUp.csv`<br>`models/*.polar`<br>`models/*.vspaero` | `dwu_models/parsers/`<br>`dwu_models/exporter.py` | • `dist/aero_bundle.json` (`make export`)<br>• Web Aero Explorer (`src/App.tsx`, `validateAeroBundle()`) |
 
-### Superseded / Reference-Only Files
+### Derived Scripts (Never Edit by Hand)
 
-- **`models/PCSSII-LNG_OpenVSP_XSec.csv`**: Legacy 17-row combined 767 fuselage + dorsal fairing CSV retained for backwards reference. **Superseded by `config/767-300f/fuselage_xsec.csv` and `config/767-300f/fairing_xsec.csv`** because the legacy column `Height_m` mixed full fuselage height with fairing half-height above crown (`0.10..1.32 m`), whereas `fairing_xsec.csv` separates `height_above_crown_m` and `full_super_height_m = 2 × height_above_crown_m` (`FairingConsistencyRule`).
-- **`models/PCSSII-LNG_ADG_IV_Reference.obj`**: Exported reference surface mesh of the 767-300F PCSSII-LNG model (`models/run_openvsp.sh:14`).
 - **`models/build_*.vspscript`**: Derived code-generation artifacts (`AngelScriptEmitterBackend`); **never edit by hand**. Drift against `config/` fails CI immediately via `python3 scripts/sync_scripts.py --check`.
+- **`models/build_*_vsp.py`**: Thin compatibility entrypoints delegating to `models/_vsp_wrapper.py` and `dwu_models/`. (Legacy flat-station CSV, Wavefront OBJ, and single-airframe shell artifacts were removed in favor of `config/` and `scripts/run_all.sh`.)
 
 ---
 
