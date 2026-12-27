@@ -1,112 +1,177 @@
-# dream-with-us-models
+# `dream-with-us-models` — PCSSII-LNG Widebody Cryogenic Aircraft Modeling & Interactive Aero Studio
 
-Parametric **OpenVSP 3.57.1** geometry, `CompGeom`, `ParasiteBuildUp`, and `VSPAERO` (Mach 0.80) model-generation repository and interactive **Aero Explorer** web app for the **PCSSII-LNG** widebody cryogenic cargo trade study (companion to [`aartisr/dream-with-us`](https://github.com/aartisr/dream-with-us)).
+> **In one sentence:** This repository turns declarative aircraft specifications into verified **OpenVSP 3.57.1** 3D models and Mach 0.80 aerodynamic simulations—and ships a browser-based **3D CAD Viewer & Trade-Study Explorer** so anyone can inspect how retrofitting widebody freighters for cryogenic **Liquefied Natural Gas (LNG)** changes geometry, drag, and cruise efficiency.
 
-> **Provenance note:** All six `.vsp3` files are **project-built parametric conceptual models** sized to published outer-mold-line specifications (Boeing, Airbus, MD-11F airport planning manuals & FAA AC 150/5300-13B). They are **not** official OEM CAD files.
+Companion modeling, physics, and visualization workspace for [`aartisr/dream-with-us`](https://github.com/aartisr/dream-with-us).
 
-## Included Airframes (6 Archived OpenVSP 3.57.1 Models)
+---
 
-| Airframe | Clean Baseline | LNG Concept | Tank Arrangement | `CompGeom` $S_{wet}$ (Clean → LNG) | `VSPAERO` M 0.80 $L/D_w$ (2°) |
-| --- | --- | --- | --- | --- | --- |
-| **Boeing 767-300F** | `Boeing_767-300_Baseline.vsp3` | `PCSSII-LNG_ADG_IV.vsp3` | Dorsal conformal spine | 1,510.48 → 1,601.15 m² | 21.00 → 20.73 |
-| **Airbus A300F4-600R** | `Airbus_A300-600F_Baseline.vsp3` | `PCSSII-LNG_A300-600F.vsp3` | Dorsal conformal spine | 1,480.53 → 1,568.39 m² | 20.37 → 20.08 |
-| **MD-11F Trijet** | `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `PCSSII-LNG_MD-11F.vsp3` | Twin internal aft cylinders | 1,874.39 → 1,879.37 m² | 19.75 → 19.74 |
+## Why This Exists (The Engineering Question in Plain English)
 
-## Starting the Web App (Aero Explorer)
+Transitioning long-haul air freight to **Liquefied Natural Gas (LNG)** demands bulky, super-insulated cryogenic tanks that hold significantly more volume per unit of energy than conventional Jet-A kerosene wing tanks. Put those tanks in the wrong place and you either sacrifice paying cargo space, exceed airport gate and taxiway clearance limits (**FAA Airport Design Group IV**: wingspan `< 52.12 m`, tail height `< 18.29 m`), or add prohibitive aerodynamic drag.
 
-The repository includes a React + TypeScript + Vite **Aero Explorer** (`src/`) that reads `dist/aero_bundle.json` to compare Clean vs. LNG configurations (Mach 0.80 polar curves, `CompGeom` wetted area/volume tables, `ParasiteBuildUp` drag breakdowns, ADG IV macro limits, and one-click JSON export).
+**`dream-with-us-models` answers that trade-off quantitatively** across three iconic widebody freighters—the **Boeing 767-300F**, **Airbus A300F4-600R**, and **McDonnell Douglas MD-11F**—by maintaining a **Clean Jet-A baseline** and a **PCSSII-LNG retrofit** for each airframe under identical OpenVSP 3.57.1 solver rules:
+
+1. **Dorsal Conformal Spine (`767-300F`, `A300F4-600R`):** Mounts cryogenic vessels inside an aerodynamic dorsal fairing atop the upper crown, keeping the main cargo deck 100% intact for a modest ~5.9–6.0% wetted-area increase and ~1.3–1.4% cruise $L/D_w$ penalty.
+2. **Twin Internal Aft Cylinders (`MD-11F`):** Houses twin cryogenic tanks internally in the aft fuselage, adding virtually zero external drag (`+0.27%` $S_{\text{wet}}$, `-0.03%` $L/D_w$) at the trade-off of internal fuselage volume.
+
+> **Provenance & Scope Guardrail:** All six `.vsp3` files are **project-built parametric conceptual models** sized to published outer-mold-line specifications (Boeing, Airbus, and McDonnell Douglas airport planning manuals & FAA AC 150/5300-13B). They are **not** official OEM CAD files, and inviscid VLM + flat-plate skin-friction buildup sweeps do not replace wind-tunnel testing, transonic wave-drag CFD, or structural certification.
+
+---
+
+## The Six Verified Airframe Models
+
+All six models were executed in **OpenVSP 3.57.1** (`CompGeom`, `ParasiteBuildUp`, and `VSPAERO` thin-surface VLM at **Mach 0.80**, $\alpha \in [-2^\circ, +10^\circ]$) with `NumTotalErrors = 0`:
+
+| Airframe Class | Clean Baseline (`.vsp3`) | PCSSII-LNG Concept (`.vsp3`) | Cryo Tank Architecture | Wetted Area $S_{\text{wet}}$ (Clean → LNG) | Parasite Area $f$ (Clean → LNG) | Cruise $L/D_w$ @ M 0.80, $2^\circ$ |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| **Boeing 767-300F** *(Selected Baseline)* | `Boeing_767-300_Baseline.vsp3` | `PCSSII-LNG_ADG_IV.vsp3` | Dorsal conformal spine | `1,510.48 → 1,601.15 m²` *(+6.00%)* | `4.032 → 4.249 m²` *(+5.38%)* | `21.00 → 20.73` *(-1.29%)* |
+| **Airbus A300F4-600R** | `Airbus_A300-600F_Baseline.vsp3` | `PCSSII-LNG_A300-600F.vsp3` | Dorsal conformal spine | `1,480.53 → 1,568.39 m²` *(+5.93%)* | `3.914 → 4.122 m²` *(+5.31%)* | `20.37 → 20.08` *(-1.43%)* |
+| **MD-11F Trijet** | `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `PCSSII-LNG_MD-11F.vsp3` | Twin internal aft cylinders | `1,874.39 → 1,879.37 m²` *(+0.27%)* | `4.857 → 4.861 m²` *(+0.08%)* | `19.75 → 19.74` *(-0.03%)* |
+
+---
+
+## How Everything Connects (Architecture at a Glance)
+
+Rather than hand-editing opaque binary CAD files or copying numbers into spreadsheets, this repository enforces a **Single Source of Truth** pipeline from declarative config to 3D web visualization:
+
+```text
+  config/<airframe>/spec.json + CSVs        ◄── Declarative geometry, variants & solver rules
+          │
+          ▼  (dwu_models/ + scripts/)
+  validate_configs.py ──► sync_scripts.py ──► OpenVSP 3.57.1 (vspscript + vspaero)
+                                                    │
+                                                    ▼
+                                          models/ (.vsp3, CompGeom, ParasiteBuildUp, .polar)
+                                                    │
+                                                    ▼  (export_aero_bundle.py)
+                                          dist/aero_bundle.json + src/data/aero_bundle.json
+                                                    │
+          ┌─────────────────────────────────────────┴──────────────────────────────────────┐
+          ▼                                         ▼                                      ▼
+   Aero Explorer (`/`)                     3D VSP3 Viewer (`/viewer`)             Design Guide (`/guide`)
+   Mach 0.80 polars & drag tables          Interactive Three.js `.vsp3` studio    Plain-English aero glossary
+```
+
+---
+
+## Inside the Interactive Web App
+
+Launching the frontend opens a three-route **React 19 + TypeScript + Three.js** workbench backed directly by the real `.vsp3` XML files and `aero_bundle.json`:
+
+| Route | View | What You Can Do |
+| --- | --- | --- |
+| **`/`** | **Aero Explorer** | Compare Clean vs. PCSSII-LNG across all 3 widebodies with interactive Mach 0.80 polar curves ($\alpha = -2^\circ \text{ to } +10^\circ$), `CompGeom` wetted-area/volume tables, `ParasiteBuildUp` component drag breakdowns, ADG IV dimensional envelope checks, and one-click `aero_bundle.json` export. |
+| **`/viewer`** | **3D VSP3 Viewer** | Inspect any of the six `.vsp3` models—or **drag & drop your own `.vsp3` file**—directly in Three.js. Toggle **Hardware** (sculpted turbofans, wing pylons, cockpit glass, and mounted cryogenic vessels derived from `.vsp3` dimensions) vs. **Raw CAD** geometry; switch between **Shaded**, **Cutaway** (x-ray shell revealing internal tanks), and **Wireframe**; jump to **Iso / Top / Side / Nose / Cryo Tank** camera presets; slide **Explode** to separate assemblies; and click any component to inspect its exact `CompGeom` and `ParasiteBuildUp` metrics. |
+| **`/guide`** | **Engineering Guide** | Read plain-English explanations, formulas, and everyday analogies for every aerodynamic and geometric metric ($L/D_w$, $S_{\text{wet}}$, flat-plate drag area $f$, $C_{D,0}$, Oswald efficiency $e$, ADG IV bounds) tied live to the selected airframe. |
+
+---
+
+## Quick Start (Run the Web App in 60 Seconds)
 
 ### Prerequisites
-
-- **Node.js 20.19+ or 22.12+** and `npm` (`nvm install && nvm use` uses the version in `.nvmrc`)
-- **Python 3.11+** (only needed if regenerating `dist/aero_bundle.json` or running model/config validation)
-
-### Run Locally
-
-Frontend dependencies are locked to public npm tarballs so deployment builds do not need access to a private registry. For local development, you can use your private registry through a user-level npm configuration or a local `.npmrc`; the latter is ignored by Git and Vercel CLI. Keep registry credentials outside this repository.
+- **Node.js 20.19+ or 22.12+** (recommended: `nvm install && nvm use` using `.nvmrc`)
+- **Python 3.11+** *(only needed if editing `config/`, validating specs, running tests, or re-exporting `aero_bundle.json`)*
 
 ```bash
-# 1. Select the supported Node version (when using nvm)
-nvm install
-nvm use
-
-# 2. Install frontend dependencies
+# 1. Install frontend dependencies
 npm ci
 
-# 3. (Optional) Ensure dist/aero_bundle.json is freshly exported from config/ and models/
-make export
-
-# 4. Start the Vite development server on http://localhost:3000
+# 2. Start the development server at http://localhost:3000
 npm run dev
 ```
 
-### Other Frontend Commands
+Open **`http://localhost:3000`** for the **Aero Explorer**, **`http://localhost:3000/viewer`** for the **3D VSP3 Viewer**, or **`http://localhost:3000/guide`** for the **Design Guide**.
+
+### Frontend Build & Type-Check Commands
 
 ```bash
-# Type-check with TypeScript
-npm run lint
-
-# Build production bundle into dist/ (copies src/data/aero_bundle.json and .vsp3 models)
-npm run build
-
-# Serve the production build locally
-npm run preview
+npm run lint      # Type-check with TypeScript (tsc --noEmit)
+npm run build     # Build production bundle into dist/ (includes aero_bundle.json & models/*.vsp3)
+npm run preview   # Preview the production build locally
 ```
 
-### Deploy on Vercel
+### Deploy to Vercel
 
-Import this repository as a Vite project. The committed `vercel.json` runs `npm ci` and `npm run build`, serves `dist/`, and rewrites client routes such as `/viewer` and `/guide` to `index.html`. The build copies the data bundle and `.vsp3` models into `dist/`.
+The included `vercel.json` builds with `npm ci` + `npm run build`, serves `dist/` (including copied `.vsp3` models and `aero_bundle.json`), and rewrites client routes (`/viewer`, `/guide`) cleanly to `index.html`. No private npm registry or token is required.
 
-Vercel uses Node.js 22 from `package.json`. No private npm registry setting or npm token is needed for this project. If an existing Vercel project has an `NPM_RC` setting that points to a private registry, remove that project setting before deploying.
+---
 
-## Geometry & OpenVSP Pipeline
+## Reproducible Geometry & Physics Pipeline (Python + OpenVSP)
+
+Even without OpenVSP installed locally, Python 3 alone validates every geometric invariant, verifies script synchronization, exports the consolidated JSON bundle, and runs the test suite:
 
 ```bash
-# 1. Validate configs, verify script sync, export dist/aero_bundle.json, and run tests (Python 3 only)
+# Run the full Python CI check (validate configs + verify script sync + export JSON + unit tests)
 make all
+```
 
-# 2. Validate with warnings promoted to errors or emit machine-readable JSON
+### Targeted Engineering Commands
+
+```bash
+# Validate ADG IV span limits, station monotonicity, fairing heights, wing continuity & pod clearance
 python3 scripts/validate_configs.py --strict
 python3 scripts/validate_configs.py --json
 
-# 3. Regenerate .vspscript builders after editing config/ (or verify no drift with --check)
+# Regenerate models/build_*.vspscript from config/ (or verify zero drift in CI)
 make sync-scripts
 make check-sync
 
-# 4. Build a specific airframe/variant from config/
+# Regenerate dist/aero_bundle.json (mirrored to src/data/aero_bundle.json)
+make export
+
+# Build a single airframe/variant via the Python or OpenVSP script backend
 python3 scripts/build_model.py --airframe 767-300f --variant lng --backend vspscript
 
-# 5. Rebuild all .vsp3 models once OpenVSP 3.57.1 vspscript is on PATH
+# Run the Python unittest suite (config loader, validators, topological builders, parsers, exporter)
+make test
+```
+
+### Full OpenVSP 3.57.1 Rebuild (Optional — Requires `vspscript`)
+
+```bash
+# Install OpenVSP 3.57.1 locally (macOS / Ubuntu Linux helper)
 make install-hint
+
+# Sync scripts, rebuild all 6 .vsp3 models via OpenVSP, and re-export aero_bundle.json
 make run-vsp
 ```
 
-**Using Docker (recommended for reproducible Linux OpenVSP builds):**
+**Or run reproducibly inside Docker (Ubuntu 24.04 + OpenVSP 3.57.1):**
 
 ```bash
 docker build --build-arg OPENVSP_URL="<ubuntu-24.04-deb-or-zip-url>" -t dwu-openvsp .
 docker run --rm -v "$PWD:/workspace" dwu-openvsp make run-vsp
 ```
 
-## Repository Layout
+---
 
-- **`config/`**: Declarative single source of truth (`spec.json` + `fuselage_xsec.csv` + `fairing_xsec.csv`, see [`config/schema.md`](config/schema.md)). Defines shared baseline geometry, per-variant overrides, ADG IV macro bounds, and VSPAERO reference parameters.
-- **`dwu_models/`**: Modular, config-driven Python package implementing Repository (`config_loader.py`), Specification Rule-Chain (`validators.py`), Topological Builder + Backend Adapters (`builders/`), Resilient Parsers (`parsers/`), and Atomic Bundle Exporter (`exporter.py`).
-- **`models/`**: Archived OpenVSP 3.57.1 `.vsp3` models, generated `.vspscript` builders, thin `*_vsp.py` wrappers (`_vsp_wrapper.py`), `*_CompGeom.csv/.txt`, `*_ParasiteBuildUp.csv`, `*.polar`, `*.vspaero`, and `PCSSII-LNG_ADG_IV_Reference.obj`.
-- **`scripts/`**:
-  - `validate_configs.py` — Runs ADG IV bounds, station monotonicity, fairing consistency, wing continuity, pod clearance, and artifact path rules (`--strict`, `--json`).
-  - `sync_scripts.py` — Regenerates (or `--check`s) all `models/build_*.vspscript` files directly from `config/`.
-  - `build_model.py` — Generic CLI to build any airframe/variant (`--airframe`, `--variant`, or `--all`) using `--backend python|vspscript` (`--run-vspaero` supported for Python backend).
-  - `export_aero_bundle.py` — Dynamically exports all configured airframes/variants into **`dist/aero_bundle.json`**.
-  - `run_all.sh` — Syncs scripts, rebuilds all configured `.vsp3` models with `vspscript`, and regenerates `dist/aero_bundle.json`.
-  - `install_openvsp.sh` — Local macOS / Ubuntu Linux setup helper for OpenVSP 3.57.1.
-- **`tests/`**: Python `unittest` suite covering config loading, validation rules, builders, parsers, and atomic bundle export.
-- **`src/`**: Modular React 19 + TypeScript + Tailwind CSS v4 Aero Explorer reading `dist/aero_bundle.json`.
-- **`dist/aero_bundle.json`**: Ready-to-ingest consolidated JSON bundle (`schema_version: 1`) for the Aero Explorer and external consumers.
+## Repository Map
 
-## Documentation
+| Path | Role |
+| --- | --- |
+| [`config/`](config/) | Declarative single source of truth (`spec.json`, `fuselage_xsec.csv`, `fairing_xsec.csv`, and [`config/schema.md`](config/schema.md)). |
+| [`dwu_models/`](dwu_models/) | Modular Python engine: config repository (`config_loader.py`), specification rule-chain (`validators.py`), topological builders & adapters (`builders/`), resilient OpenVSP output parsers (`parsers/`), and atomic bundle exporter (`exporter.py`). |
+| [`models/`](models/) | Archived OpenVSP 3.57.1 `.vsp3` geometry files, generated `.vspscript` & `*_vsp.py` builders, `CompGeom`, `ParasiteBuildUp`, `.vspaero`, and Mach 0.80 `.polar` artifacts (see [`models/README.md`](models/README.md)). |
+| [`scripts/`](scripts/) | CLI entry points: `validate_configs.py`, `sync_scripts.py`, `build_model.py`, `export_aero_bundle.py`, `run_all.sh`, `install_openvsp.sh`. |
+| [`tests/`](tests/) | Python `unittest` suite verifying config schemas, geometric invariants, topological script emission, artifact parsing, and atomic exports. |
+| [`src/`](src/) | React 19 + TypeScript + Tailwind CSS v4 web app: Aero Explorer (`/`), Three.js `.vsp3` CAD & Hardware Viewer (`/viewer`), and Engineering Guide (`/guide`). |
+| [`docs/`](docs/) | Deep technical documentation covering lineage, architecture, and component trees. |
+| [`.github/workflows/`](.github/workflows/build-models.yml) | Automated CI validating configs (`--strict`), checking script sync, running unit tests, and uploading `aero_bundle.json`. |
 
-- [`docs/single-source-of-truth.md`](docs/single-source-of-truth.md) — Complete parameter lineage, line-by-line OpenVSP assembly, separate Baseline & LNG sections, assumptions, randomization audit, and source citations.
-- [`docs/architecture.md`](docs/architecture.md) — System context, Python & React module boundaries, design patterns, pipeline flow, and CI/resilience guarantees.
-- [`docs/components.md`](docs/components.md) — Parametric aircraft component trees, parameter tables, Baseline-to-LNG deltas, `config/` ER schema, and Web Aero Explorer UI component hierarchy.
-- [`config/schema.md`](config/schema.md) — Complete declarative `spec.json` and CSV contract.
+---
+
+## Methodological Notes & Engineering Boundaries
+
+- **`ParasiteBuildUp`**: Uses OpenVSP's compressible Schlichting flat-plate skin friction + Hoerner form factor at cruise (`Mach 0.8001`, `11,278 m`, `236.1 m/s`) with interference factor $Q = 1.0$ and zero excrescence allowance.
+- **`VSPAERO`**: Runs thin-surface potential Vortex Lattice Method (VLM) at `Mach 0.80` across $\alpha = -2^\circ \text{ to } +10^\circ$ (internal cryo tanks excluded from external flow via `SET_FIRST_USER`, 2–4 wake iterations). Because potential VLM excludes transonic wave drag and body-fairing junction interference, Trefftz-plane wake ratios ($L/D_w = 20.73$ for `PCSSII-LNG_ADG_IV`) represent clean inviscid + baseline comparison figures rather than full-mission installed drag.
+- **Coordinate System**: Meters throughout; **`+X`** aft from nose, **`+Y`** starboard wingtip, **`+Z`** up (mapped automatically into Three.js Y-up coordinates inside the browser 3D viewer).
+
+---
+
+## Deep-Dive Documentation
+
+- [**Single Source of Truth & Parameter Lineage**](docs/single-source-of-truth.md) — Station-by-station geometry lineage, OpenVSP assembly, Clean vs. LNG diffs, assumptions, and source citations.
+- [**System Architecture**](docs/architecture.md) — Python & React module boundaries, design patterns, pipeline flow, and CI guarantees.
+- [**Component Trees & UI Hierarchy**](docs/components.md) — Aircraft component breakdown, parameter deltas, `config/` ER schema, and frontend component map.
+- [**Config Schema Contract**](config/schema.md) — Complete specification for `spec.json` and cross-section CSV files.
