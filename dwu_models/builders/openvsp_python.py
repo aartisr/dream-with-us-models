@@ -190,6 +190,10 @@ class OpenVSPPythonBackend:
             vsp.SetDoubleAnalysisInput(sweep, "cref", [ref.cref_m])
         if ref.xcg_m > 0:
             vsp.SetDoubleAnalysisInput(sweep, "Xcg", [ref.xcg_m])
+        if ref.re_cref > 0:
+            vsp.SetDoubleAnalysisInput(sweep, "ReCref", [ref.re_cref])
+        if ref.wake_iters > 0:
+            vsp.SetIntAnalysisInput(sweep, "WakeNumIter", [ref.wake_iters])
 
         res_id = vsp.ExecAnalysis(sweep)
         vsp.WriteResultsCSVFile(res_id, out_polar_csv_rel)

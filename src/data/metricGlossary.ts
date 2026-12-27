@@ -408,18 +408,18 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     category: 'aerodynamics',
     unit: 'degrees (°)',
     shortHover:
-      'How many degrees the aircraft’s nose is tilted upward relative to the oncoming airflow (-2° to +8° in our cruise sweeps). Commercial jets normally cruise near +2°.',
+      'How many degrees the aircraft’s nose is tilted upward relative to the oncoming airflow (-2° to +10° in our cruise sweeps). Commercial jets normally cruise near +2°.',
     dreamWithUsQuick:
-      'Lets us inspect performance across light cruise (1°–2°) up to heavy-weight climb/initial cruise (4°–6°).',
+      'Lets us inspect performance across light cruise (0°–2°) up to heavy-weight climb/initial cruise (4°–6°).',
     analogy:
       'Tilting a kite slightly upward against the breeze so wind pushes underneath it.',
     explanation:
-      'We sweep AoA from -2° to +8° in 1° steps at Mach 0.80 so engineers see the full cruise operating envelope rather than a single lucky point.',
+      'We sweep AoA from -2° to +10° in 2° steps at Mach 0.80 so engineers see the full cruise operating envelope rather than a single lucky point.',
     howCalculated: 'Prescribed freestream inflow angle input to VSPAERO.',
     howToRead:
-      '2° is our headline cruise benchmark, while 3°–4° shows heavier gross weight cruise behavior.',
+      '2° is our headline cruise benchmark, while 4° shows heavier gross weight cruise behavior.',
     dreamWithUsRelevance:
-      'Heavy cryogenic fuel structures and thermal insulation shift aircraft weight and center of gravity across flight; checking the full -2°..+8° polar ensures Dream With Us jets stay efficient from takeoff climb to top-of-descent.',
+      'Heavy cryogenic fuel structures and thermal insulation shift aircraft weight and center of gravity across flight; checking the full -2°..+10° polar ensures Dream With Us jets stay efficient from takeoff climb to top-of-descent.',
   },
 
   flight_conditions: {
@@ -465,7 +465,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
       'Automated Python validator rule checks every airframe’s OpenVSP TotalProjectedSpan (< 52.12 m) and maximum tail Z height (< 18.29 m).',
     formula: 'Wingspan < 52.12 m (171 ft)  AND  Tail Height < 18.29 m (60 ft)',
     howToRead:
-      '767-300F LNG spans 48.60 m (3.5 m margin); A300F spans 45.75 m; MD-11F hits 51.98 m (right inside the 52.12 m Group IV ceiling!).',
+      '767-300F LNG spans 48.51 m (3.61 m margin); A300F LNG spans 45.76 m; MD-11F hits 51.98 m (right inside the 52.12 m Group IV ceiling!).',
     dreamWithUsRelevance:
       'Core economic constraint of Dream With Us: fleet operators can drop PCSSII-LNG freighters straight into existing Group IV cargo ramps without paying Group V airport infrastructure fees.',
   },

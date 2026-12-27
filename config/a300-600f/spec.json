@@ -125,10 +125,12 @@
       "vspscript_path": "models/build_airbus_a300_600f.vspscript",
       "python_script_path": "models/build_airbus_a300_600f_vsp.py",
       "vspaero": {
-        "sref_m2": 260.0,
+        "sref_m2": 260.96,
         "bref_m": 44.84,
-        "cref_m": 6.6,
-        "xcg_m": 24.2
+        "cref_m": 6.2,
+        "xcg_m": 24.2,
+        "re_cref": 35500000,
+        "wake_iters": 3
       }
     },
     "lng": {
@@ -195,10 +197,12 @@
         }
       },
       "vspaero": {
-        "sref_m2": 260.0,
-        "bref_m": 45.75,
-        "cref_m": 6.6,
-        "xcg_m": 24.2
+        "sref_m2": 267.67,
+        "bref_m": 45.76,
+        "cref_m": 6.18,
+        "xcg_m": 24.2,
+        "re_cref": 35500000,
+        "wake_iters": 3
       }
     }
   }

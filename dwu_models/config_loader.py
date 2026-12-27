@@ -355,17 +355,23 @@ class ConfigLoader:
             vspaero_raw = _deep_merge(
                 raw.get("vspaero_conditions", {}), var_cfg.get("vspaero", {})
             )
+            aoa_list = vspaero_raw.get("aoa_deg")
+            default_alpha_start = float(aoa_list[0]) if aoa_list else -2.0
+            default_alpha_end = float(aoa_list[-1]) if aoa_list else 10.0
+            default_alpha_npts = len(aoa_list) if aoa_list else 7
             vspaero = VSPAeroReferenceSpec(
                 mach=float(vspaero_raw.get("mach", 0.80)),
                 altitude_m=float(vspaero_raw.get("altitude_m", 11278.0)),
                 vinf_m_s=float(vspaero_raw.get("vinf_m_s", 236.1)),
-                alpha_start_deg=float(vspaero_raw.get("alpha_start_deg", -4.0)),
-                alpha_end_deg=float(vspaero_raw.get("alpha_end_deg", 14.0)),
-                alpha_npts=int(vspaero_raw.get("alpha_npts", 10)),
+                alpha_start_deg=float(vspaero_raw.get("alpha_start_deg", default_alpha_start)),
+                alpha_end_deg=float(vspaero_raw.get("alpha_end_deg", default_alpha_end)),
+                alpha_npts=int(vspaero_raw.get("alpha_npts", default_alpha_npts)),
                 sref_m2=float(vspaero_raw.get("sref_m2", 0.0)),
                 bref_m=float(vspaero_raw.get("bref_m", 0.0)),
                 cref_m=float(vspaero_raw.get("cref_m", 0.0)),
                 xcg_m=float(vspaero_raw.get("xcg_m", 0.0)),
+                re_cref=float(vspaero_raw.get("re_cref", 0.0)),
+                wake_iters=int(vspaero_raw.get("wake_iters", 3)),
             )
 
             resolved[variant_id] = VariantGeometrySpec(

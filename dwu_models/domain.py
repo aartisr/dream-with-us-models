@@ -146,13 +146,15 @@ class VSPAeroReferenceSpec:
     mach: float = 0.80
     altitude_m: float = 11278.0
     vinf_m_s: float = 236.1
-    alpha_start_deg: float = -4.0
-    alpha_end_deg: float = 14.0
-    alpha_npts: int = 10
+    alpha_start_deg: float = -2.0
+    alpha_end_deg: float = 10.0
+    alpha_npts: int = 7
     sref_m2: float = 0.0
     bref_m: float = 0.0
     cref_m: float = 0.0
     xcg_m: float = 0.0
+    re_cref: float = 0.0
+    wake_iters: int = 3
 
 
 @dataclass(frozen=True)

@@ -148,10 +148,12 @@
       "vspscript_path": "models/build_mcdonnell_douglas_md11f.vspscript",
       "python_script_path": "models/build_mcdonnell_douglas_md11f_vsp.py",
       "vspaero": {
-        "sref_m2": 335.8,
-        "bref_m": 51.97,
-        "cref_m": 7.1,
-        "xcg_m": 27.9
+        "sref_m2": 335.78,
+        "bref_m": 51.98,
+        "cref_m": 6.95,
+        "xcg_m": 27.9,
+        "re_cref": 39900000,
+        "wake_iters": 3
       }
     },
     "lng": {
@@ -202,10 +204,12 @@
         }
       },
       "vspaero": {
-        "sref_m2": 335.8,
+        "sref_m2": 335.78,
         "bref_m": 51.98,
-        "cref_m": 7.1,
-        "xcg_m": 27.9
+        "cref_m": 6.95,
+        "xcg_m": 27.9,
+        "re_cref": 39900000,
+        "wake_iters": 3
       }
     }
   }

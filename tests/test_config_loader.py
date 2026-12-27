@@ -31,6 +31,13 @@ class TestConfigLoader(unittest.TestCase):
         self.assertAlmostEqual(lng_fuse.stations[-1].x_loc_m, 54.90)
         self.assertEqual(len(spec.variants["clean"].wings[0].sections), 2)
         self.assertEqual(len(spec.variants["lng"].wings[0].sections), 3)
+        self.assertAlmostEqual(spec.variants["clean"].vspaero.sref_m2, 284.57)
+        self.assertAlmostEqual(spec.variants["lng"].vspaero.sref_m2, 292.52)
+        self.assertAlmostEqual(spec.variants["lng"].vspaero.bref_m, 48.51)
+        self.assertAlmostEqual(spec.variants["lng"].vspaero.xcg_m, 24.4)
+        self.assertEqual(spec.variants["lng"].vspaero.alpha_npts, 7)
+        self.assertAlmostEqual(spec.variants["lng"].vspaero.alpha_start_deg, -2.0)
+        self.assertAlmostEqual(spec.variants["lng"].vspaero.alpha_end_deg, 10.0)
 
     def test_missing_required_field_raises_schema_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
