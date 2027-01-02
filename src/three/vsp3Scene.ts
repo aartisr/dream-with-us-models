@@ -23,6 +23,7 @@ import { buildGateCageOverlay, type GateCageHandle } from './gateCageOverlay';
 export type CameraPreset = 'iso' | 'top' | 'side' | 'front' | 'cryo';
 export type DisplayMode = 'shaded' | 'cutaway' | 'wireframe';
 export type CompareAlign = 'nose' | 'center';
+export type CompareMode = 'ghost' | 'clip';
 
 export interface SelectedPartInfo {
   id: string;
@@ -134,6 +135,11 @@ export class Vsp3ViewportEngine {
   private selectedNodeId: string | null = null;
   private compareGroup: THREE.Group | null = null;
   private compareDisposables: Array<{ dispose: () => void }> = [];
+  private compareMode: CompareMode = 'ghost';
+  private clipFraction = 0.5;
+  private clipPlaneActive = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 100);
+  private clipPlaneGhost = new THREE.Plane(new THREE.Vector3(1, 0, 0), 100);
+  private compareMats: THREE.Material[] = [];
   private activeGatePack: CertificationRulePack | null = null;
   private gateCage: GateCageHandle | null = null;
 
@@ -1092,17 +1098,65 @@ export class Vsp3ViewportEngine {
       this.aircraftNative.remove(this.compareGroup);
       this.compareGroup = null;
     }
+    this.compareMats = [];
     for (const d of this.compareDisposables) {
       d.dispose();
     }
     this.compareDisposables = [];
+    this.applyClipState();
+  }
+
+  private applyClipState() {
+    const clippingOn = this.compareMode === 'clip' && Boolean(this.compareGroup);
+    this.renderer.localClippingEnabled = clippingOn;
+    const xSplit = this.modelBox.min.x + (this.modelBox.max.x - this.modelBox.min.x) * this.clipFraction;
+    // Active model keeps x <= xSplit; compare model keeps x >= xSplit
+    this.clipPlaneActive.set(new THREE.Vector3(-1, 0, 0), xSplit);
+    this.clipPlaneGhost.set(new THREE.Vector3(1, 0, 0), -xSplit);
+
+    for (const entry of this.parts) {
+      for (const m of [...entry.cadMeshes, ...entry.hardwareMeshes]) {
+        const mat = m.material as THREE.Material;
+        mat.clippingPlanes = clippingOn ? [this.clipPlaneActive] : null;
+        mat.needsUpdate = true;
+      }
+      for (const l of entry.wireLines) {
+        const mat = l.material as THREE.Material;
+        mat.clippingPlanes = clippingOn ? [this.clipPlaneActive] : null;
+        mat.needsUpdate = true;
+      }
+    }
+    for (const mat of this.compareMats) {
+      mat.clippingPlanes = clippingOn ? [this.clipPlaneGhost] : null;
+      if (mat instanceof THREE.MeshBasicMaterial) {
+        mat.opacity = clippingOn ? 0.55 : 0.08;
+        mat.depthWrite = clippingOn;
+      } else if (mat instanceof THREE.LineBasicMaterial) {
+        mat.opacity = clippingOn ? 0.85 : 0.62;
+      }
+      mat.needsUpdate = true;
+    }
+  }
+
+  public setCompareClip(mode: CompareMode, fraction: number) {
+    this.compareMode = mode;
+    this.clipFraction = Math.min(1, Math.max(0, fraction));
+    this.applyClipState();
+    this.requestRender();
   }
 
   /**
-   * Renders a translucent cobalt wireframe ghost of a second .vsp3 model aligned to the active aircraft.
+   * Renders a translucent cobalt wireframe ghost (or split-plane wipe) of a second .vsp3 model aligned to the active aircraft.
    * Never alters the active camera pose or clickable mesh raycast set.
    */
-  public setCompareModel(model: ParsedVsp3Model | null, align: CompareAlign = 'nose') {
+  public setCompareModel(
+    model: ParsedVsp3Model | null,
+    align: CompareAlign = 'nose',
+    mode: CompareMode = this.compareMode,
+    clipFraction: number = this.clipFraction
+  ) {
+    this.compareMode = mode;
+    this.clipFraction = Math.min(1, Math.max(0, clipFraction));
     this.clearCompareOverlay();
     if (!model) {
       this.requestRender();
@@ -1129,6 +1183,7 @@ export class Vsp3ViewportEngine {
       side: THREE.DoubleSide,
     });
     this.compareDisposables.push(wireMat, ghostMat);
+    this.compareMats = [wireMat, ghostMat];
 
     for (const node of model.geoms) {
       const pivot = new THREE.Group();
@@ -1189,6 +1244,7 @@ export class Vsp3ViewportEngine {
 
     this.compareGroup = group;
     this.aircraftNative.add(group);
+    this.applyClipState();
     this.requestRender();
   }
 

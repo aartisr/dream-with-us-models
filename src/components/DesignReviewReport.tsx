@@ -19,6 +19,7 @@ interface DesignReviewReportProps {
   model: ParsedVsp3Model | null;
   rulePack: CertificationRulePack;
   lodLabel: string;
+  snapshotUrl?: string | null;
 }
 
 /**
@@ -35,6 +36,7 @@ export function DesignReviewReport({
   model,
   rulePack,
   lodLabel,
+  snapshotUrl = null,
 }: DesignReviewReportProps) {
   const ruleEval = useMemo(() => {
     if (!model) return null;
@@ -168,6 +170,21 @@ export function DesignReviewReport({
                       {ax.actualM.toFixed(2)} m{ax.limitM !== null ? ` / ${ax.limitM.toFixed(2)} m` : ''}
                     </div>
                   ))}
+                </div>
+              </section>
+            )}
+
+            {snapshotUrl && (
+              <section className="space-y-1.5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  3D Isometric Snapshot
+                </h3>
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-[#eef2f7]">
+                  <img
+                    src={snapshotUrl}
+                    alt={`${title} 3D isometric snapshot`}
+                    className="max-h-56 w-full object-contain"
+                  />
                 </div>
               </section>
             )}

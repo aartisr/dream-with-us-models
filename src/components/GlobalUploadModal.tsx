@@ -18,6 +18,7 @@ export function GlobalUploadModal() {
     isUploadOpen,
     closeUpload,
     uploadFiles,
+    importWorkspaceFile,
     uploadedModels,
     removeUploadedModel,
   } = useModelLibrary();
@@ -49,22 +50,44 @@ export function GlobalUploadModal() {
     setIsProcessing(true);
     setErrors([]);
     setSuccessMsg(null);
-    const result = await uploadFiles(files);
-    setIsProcessing(false);
 
-    if (result.errors.length > 0) {
-      setErrors(result.errors);
+    const arr = Array.from(files);
+    const jsonFiles = arr.filter((f) => f.name.toLowerCase().endsWith('.json'));
+    const otherFiles = arr.filter((f) => !f.name.toLowerCase().endsWith('.json'));
+    const nextErrors: string[] = [];
+    let importedWsCount = 0;
+
+    for (const jf of jsonFiles) {
+      const wsRes = await importWorkspaceFile(jf);
+      if (wsRes.error) nextErrors.push(wsRes.error);
+      else importedWsCount += wsRes.importedCount;
     }
 
-    if (result.addedIds.length > 0) {
+    const result =
+      otherFiles.length > 0
+        ? await uploadFiles(otherFiles)
+        : { addedIds: [] as string[], sidecarsAttached: [] as string[], errors: [] as string[] };
+    setIsProcessing(false);
+
+    const allErrors = [...nextErrors, ...result.errors];
+    if (allErrors.length > 0) {
+      setErrors(allErrors);
+    }
+
+    if (result.addedIds.length > 0 || importedWsCount > 0) {
       const targetId = result.addedIds[0];
-      const parts = [`Loaded ${result.addedIds.length} model${result.addedIds.length > 1 ? 's' : ''}`];
-      if (result.sidecarsAttached.length > 0) {
-        parts.push(`and ${result.sidecarsAttached.length} solver file${result.sidecarsAttached.length > 1 ? 's' : ''}`);
+      const parts: string[] = [];
+      if (result.addedIds.length > 0) {
+        parts.push(`Loaded ${result.addedIds.length} model${result.addedIds.length > 1 ? 's' : ''}`);
       }
-      setSuccessMsg(`${parts.join(' ')}.`);
-      // Navigate straight to full analysis when a single .vsp3 is cleanly uploaded
-      if (result.errors.length === 0) {
+      if (importedWsCount > 0) {
+        parts.push(`Restored ${importedWsCount} model${importedWsCount > 1 ? 's' : ''} from workspace`);
+      }
+      if (result.sidecarsAttached.length > 0) {
+        parts.push(`attached ${result.sidecarsAttached.length} solver file${result.sidecarsAttached.length > 1 ? 's' : ''}`);
+      }
+      setSuccessMsg(`${parts.join(' · ')}.`);
+      if (allErrors.length === 0 && targetId) {
         closeUpload();
         void navigate({ to: '/', search: { airframe: targetId } });
       }
@@ -133,7 +156,7 @@ export function GlobalUploadModal() {
             <input
               ref={inputRef}
               type="file"
-              accept=".vsp3,.xml,.csv,.polar,.txt"
+              accept=".vsp3,.xml,.csv,.polar,.txt,.json"
               multiple
               className="hidden"
               onChange={(e) => {
@@ -151,7 +174,7 @@ export function GlobalUploadModal() {
               )}
             </div>
             <p className="mt-3 text-sm font-medium text-slate-900">
-              {isProcessing ? 'Parsing model geometry...' : 'Drop a .vsp3 file here, or click to browse'}
+              {isProcessing ? 'Parsing model geometry...' : 'Drop a .vsp3 or workspace .json file here, or click to browse'}
             </p>
             <p className="mt-1 text-xs text-slate-500">
               Optional: include <span className="font-mono">_CompGeom.csv</span>,{' '}

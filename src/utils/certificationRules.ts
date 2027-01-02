@@ -77,7 +77,22 @@ export const CERTIFICATION_RULE_PACKS: readonly CertificationRulePack[] = [
     maxLengthM: null,
     description: 'International aerodrome Code E wingspan limit (≤ 65.0 m).',
   },
+  {
+    id: 'custom',
+    label: 'Custom Box',
+    shortLabel: 'Custom',
+    maxSpanM: 52.0,
+    maxHeightM: 18.0,
+    maxLengthM: 65.0,
+    description: 'User-defined launch rail, hangar, or trailer clearance box.',
+  },
 ];
+
+export interface CustomGateDims {
+  maxSpanM: number;
+  maxHeightM: number | null;
+  maxLengthM: number | null;
+}
 
 export interface AxisComplianceResult {
   axis: 'span' | 'height' | 'length';
@@ -94,11 +109,19 @@ export interface RuleEvaluationResult {
   axes: AxisComplianceResult[];
 }
 
-export function getRulePackById(id: string): CertificationRulePack {
-  return (
+export function getRulePackById(id: string, customDims?: CustomGateDims): CertificationRulePack {
+  const base =
     CERTIFICATION_RULE_PACKS.find((p) => p.id === id) ??
-    CERTIFICATION_RULE_PACKS[1]
-  );
+    CERTIFICATION_RULE_PACKS[1];
+  if (base.id === 'custom' && customDims) {
+    return {
+      ...base,
+      maxSpanM: Math.max(0.5, customDims.maxSpanM),
+      maxHeightM: customDims.maxHeightM !== null ? Math.max(0.5, customDims.maxHeightM) : null,
+      maxLengthM: customDims.maxLengthM !== null ? Math.max(0.5, customDims.maxLengthM) : null,
+    };
+  }
+  return base;
 }
 
 export function evaluateRulePack(

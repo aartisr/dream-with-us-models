@@ -14,6 +14,7 @@
 | **Sprint 2** | Phase 1A (Spanwise Lifting-Line) · Phase 1B (Drag Decomposition & Breguet Range) · Phase 1C (Solver Residual Audit) | **Completed** | `compile_applet` · `lint_applet` passing (fixed `pureEst.variant` typing) |
 | **Sprint 3** | Phase 3A (Mass/CG/Static Margin) · Phase 3B (Fineness Sweet-Spot Optimizer) · Phase 3C (Pareto Trade-Study Matrix) | **Completed** | `compile_applet` · `lint_applet` passing |
 | **Sprint 4** | Phase 4A (What-If `.vsp3` Mutator & Export) · Phase 4B (±5% Sensitivity Tornado) · Phase 5A (Design Review PDF Report) · Phase 5B (CSV & Workspace Bundle Export) | **Completed** | `compile_applet` · `lint_applet` passing |
+| **Final Round** | Workspace `.json` import · Shareable Explorer URL state · Custom Box rule pack · 3D Split-Plane Wipe · Clean vs. LNG mission delta · Payload-Range Envelope · Korn `M_dd` wave-drag check · Auto `.vspscript` runner · Snapshot in PDF · Glossary + TS unit tests | **Completed** | `compile_applet` · `lint_applet` · 10 TS tests · 17 Python tests passing |
 
 ---
 
@@ -82,6 +83,18 @@
   - Module: `src/utils/workspaceCodec.ts`
   - Unified `Export…` dropdown in Explorer offering `Analysis JSON`, `CompGeom CSV`, `Parasite Drag CSV`, `Polar CSV`, and `Workspace Bundle (.json)`.
 
+### Final Round — Polish Gaps & 3 High-Value Additions (Completed)
+- **Workspace `.json` Import UI (`GlobalUploadModal.tsx`, `ModelLibraryContext.tsx`, `AeroExplorerPage.tsx`)**: Round-trip import of exported Workspace Bundle `.json` files via global modal or Explorer `Export…` menu.
+- **Full Shareable Explorer URL Sync (`AeroExplorerPage.tsx`, `src/router.tsx`)**: Syncs `airframe`, `tab`, `variant`, `rulePack`, `condition`, and `compare` in validated route search params.
+- **Editable `Custom Box` Rule Pack (`certificationRules.ts`, `Vsp3ViewerPage.tsx`, `AeroExplorerPage.tsx`)**: User-defined `span × length × height` envelope rendered live in the 3D Gate Cage, Blueprint, and Envelope pass/fail checks.
+- **3D Split-Plane Wipe (`vsp3Scene.ts`, `Vsp3ViewerCanvas.tsx`, `Vsp3ViewerPage.tsx`)**: Longitudinal `Ghost` / `Wipe` toggle with clipping-plane slider for A/B airframe comparisons.
+- **Cached 3D Snapshot in PDF Report (`DesignReviewReport.tsx`, `ModelLibraryContext.tsx`)**: Automatically embeds the latest 3D Viewer PNG snapshot on Page 1 of the printed Design Review packet.
+- **Clean vs. LNG Mission Delta & Payload-Range Envelope (`missionPerf.ts`, `MissionRangePanel.tsx`)**: Adds 4-corner commercial Payload-Range SVG chart (`Max Payload`, `Harmonic`, `Max Fuel`, `Ferry`) and paired Clean vs. LNG range / CO₂/t·km comparison strip.
+- **Korn Equation Transonic `M_dd` Screening Check (`transonicAero.ts`, `MissionRangePanel.tsx`)**: Computes `M_dd`, `M_crit`, margin to drag divergence, and Lock 4th-power wave-drag onset counts with `κA` airfoil technology presets (explicitly tagged as an empirical screening estimate).
+- **Auto-Generated OpenVSP `.vspscript` Runner (`vspscriptGenerator.ts`, `AeroExplorerPage.tsx`)**: One-click export of a runnable OpenVSP 3.57.x AngelScript (`CompGeom` + `ParasiteDrag` + `VSPAEROSweep`) for any loaded or modified `.vsp3`.
+- **Plain-English Glossary Expansion (`src/data/metricGlossary.ts`)**: Added 9 entries covering `spanwise_load`, `oswald_e`, `breguet_range`, `payload_range`, `drag_divergence_mdd`, `static_margin`, `tail_volume`, `pareto_frontier`, and `residual_audit`.
+- **TypeScript Physics Unit Test Suite (`tests/ts/physics.test.ts`)**: 10 zero-dependency `node:test` assertions covering lifting-line, Breguet, Payload-Range, Korn `M_dd`, residual duplicate aggregation, rule-pack boundaries/custom dims, static margin shift, Pareto dominance, and `.vspscript` output.
+
 ---
 
 ## Verification Log
@@ -93,3 +106,5 @@
 | 2027-01-02 | Sprint 2 (`compile_applet`, `lint_applet`) | Passed | Fixed `computeSolverResiduals(activeVariant, pureEst.variant)` in `AeroExplorerPage.tsx` |
 | 2027-01-02 | Sprint 3 (`compile_applet`, `lint_applet`) | Passed | 0 TS/build errors |
 | 2027-01-02 | Sprint 4 (`compile_applet`, `lint_applet`, `restart_dev_server`) | Passed | 0 TS/build errors; dev server restarted |
+| 2027-01-02 | Final Round (`npx tsx --test tests/ts/physics.test.ts`, `make test`) | Passed | 10/10 TS physics tests OK; 17/17 Python tests OK |
+| 2027-01-02 | Final Round (`compile_applet`, `lint_applet`) | Passed | 0 TS/build errors after adding `howCalculated` on 8 glossary entries & typing `ExplorerSearch` in `src/router.tsx` |

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { AlertTriangle, Box, CheckCircle2, FilePlus2, FileText, GitCompareArrows, Upload, X } from 'lucide-react';
@@ -29,6 +29,7 @@ import { CERTIFICATION_RULE_PACKS, evaluateRulePack } from '../utils/certificati
 import type { TradeStudyModelRow } from '../utils/paretoAnalyzer';
 import { computeSolverResiduals } from '../utils/solverResiduals';
 import { analyzeVsp3Model, FLIGHT_CONDITION_PRESETS } from '../utils/vsp3Analyzer';
+import { downloadVspRunScript } from '../utils/vspscriptGenerator';
 import { exportCompGeomCsv, exportParasiteCsv, exportPolarCsv } from '../utils/workspaceCodec';
 
 type AnalysisTab = 'polar' | 'geometry' | 'drag' | 'envelope';
@@ -67,7 +68,10 @@ export function AeroExplorerPage() {
     setFlightCondition,
     rulePackId,
     setRulePackId,
+    customGateDims,
+    setCustomGateDims,
     activeRulePack,
+    lastViewerSnapshotUrl,
     openUpload,
     uploadFiles,
     removeUploadedModel,
@@ -77,7 +81,14 @@ export function AeroExplorerPage() {
     exportModelJson,
   } = useModelLibrary();
   const navigate = useNavigate();
-  const search = useSearch({ strict: false }) as { airframe?: string };
+  const search = useSearch({ strict: false }) as {
+    airframe?: string;
+    tab?: AnalysisTab;
+    variant?: 'lng' | 'clean';
+    rulePack?: string;
+    condition?: string;
+    compare?: string;
+  };
 
   const selectedId = resolveActiveId(search.airframe);
   const builtin = bundle.airframes[selectedId];
@@ -85,7 +96,9 @@ export function AeroExplorerPage() {
   const uploadedAnalysis = uploaded ? getAnalyzedUpload(uploaded.id) : undefined;
   const isUploaded = Boolean(uploaded && uploadedAnalysis);
 
-  const [activeTab, setActiveTab] = useState<AnalysisTab>('polar');
+  const [activeTab, setActiveTab] = useState<AnalysisTab>(() =>
+    search.tab && ['polar', 'geometry', 'drag', 'envelope'].includes(search.tab) ? search.tab : 'polar'
+  );
   const [polarMode, setPolarMode] = useState<'curve' | 'spanwise'>('curve');
   const [geometryMode, setGeometryMode] = useState<'table' | 'residuals'>('table');
   const [dragMode, setDragMode] = useState<'breakdown' | 'decomposition' | 'mission' | 'sensitivity'>('breakdown');
@@ -93,10 +106,38 @@ export function AeroExplorerPage() {
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [polarMetric, setPolarMetric] = useState<PolarMetricKey>('lod_w');
-  const [variantView, setVariantView] = useState<'lng' | 'clean'>('lng');
-  const [compareId, setCompareId] = useState<string>('');
+  const [variantView, setVariantView] = useState<'lng' | 'clean'>(
+    search.variant === 'clean' ? 'clean' : 'lng'
+  );
+  const [compareId, setCompareId] = useState<string>(search.compare ?? '');
   const [sidecarMsg, setSidecarMsg] = useState<string | null>(null);
   const sidecarInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Hydrate shared rulePack / flight condition from URL on mount
+  useEffect(() => {
+    if (search.rulePack) setRulePackId(search.rulePack);
+    if (search.condition) {
+      const found = FLIGHT_CONDITION_PRESETS.find((p) => p.id === search.condition);
+      if (found) setFlightCondition(found);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep Explorer URL shareable with current tab, variant, rulePack, condition, and compare
+  useEffect(() => {
+    if (!selectedId) return;
+    void navigate({
+      to: '/',
+      search: {
+        airframe: selectedId,
+        tab: activeTab,
+        variant: isUploaded ? undefined : variantView,
+        rulePack: rulePackId !== 'adg-iv' ? rulePackId : undefined,
+        condition: isUploaded && flightCondition.id !== FLIGHT_CONDITION_PRESETS[0].id ? flightCondition.id : undefined,
+        compare: compareId || undefined,
+      },
+      replace: true,
+    });
+  }, [selectedId, activeTab, variantView, rulePackId, flightCondition.id, compareId, isUploaded, navigate]);
 
   const needsBuiltinVsp =
     !isUploaded &&
@@ -105,7 +146,7 @@ export function AeroExplorerPage() {
       (activeTab === 'envelope' && envelopeMode !== 'summary') ||
       (activeTab === 'polar' && polarMode === 'spanwise') ||
       (activeTab === 'geometry' && geometryMode === 'residuals') ||
-      (activeTab === 'drag' && dragMode === 'sensitivity'));
+      (activeTab === 'drag' && (dragMode === 'sensitivity' || dragMode === 'mission')));
   const blueprintPrefix = needsBuiltinVsp
     ? variantView === 'lng'
       ? builtin.lng.prefix
@@ -524,9 +565,21 @@ export function AeroExplorerPage() {
               const slug = (isUploaded ? uploaded!.name : `${selectedId}_${variantView}`).replace(/[^a-z0-9_-]+/gi, '_');
               if (action === 'json') exportModelJson(selectedId);
               else if (action === 'workspace') exportWorkspace();
+              else if (action === 'import') openUpload();
               else if (action === 'compgeom') exportCompGeomCsv(activeVariant, slug);
               else if (action === 'parasite') exportParasiteCsv(activeVariant, slug);
               else if (action === 'polar') exportPolarCsv(activeVariant, slug);
+              else if (action === 'vspscript') {
+                const vsp3File = isUploaded ? uploaded!.fileName : `${activeVariant.prefix}.vsp3`;
+                downloadVspRunScript({
+                  vsp3FileName: vsp3File,
+                  mach: activeVariant.parasite_drag.conditions.mach,
+                  altitudeM: activeVariant.parasite_drag.conditions.altitude_m,
+                  sRefM2: activeVariant.parasite_drag.conditions.s_ref_m2,
+                  bRefM: activeDims.spanM,
+                  cRefM: uploadedAnalysis?.wingSummary?.macM,
+                });
+              }
               e.target.value = '';
             }}
             className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
@@ -538,7 +591,9 @@ export function AeroExplorerPage() {
             <option value="compgeom">CompGeom CSV</option>
             <option value="parasite">Parasite Drag CSV</option>
             <option value="polar">Polar CSV</option>
+            <option value="vspscript">OpenVSP Script (.vspscript)</option>
             <option value="workspace">Workspace Bundle (.json)</option>
+            <option value="import">Import Workspace / Model…</option>
           </select>
         </div>
       </section>
@@ -874,6 +929,48 @@ export function AeroExplorerPage() {
                   </option>
                 ))}
               </select>
+              {rulePackId === 'custom' && (
+                <div className="flex items-center gap-1 font-mono text-[11px] text-slate-600">
+                  <input
+                    type="number"
+                    aria-label="Custom max span meters"
+                    min={1}
+                    step={1}
+                    value={customGateDims.maxSpanM}
+                    onChange={(e) =>
+                      setCustomGateDims({ ...customGateDims, maxSpanM: Number(e.target.value) || 10 })
+                    }
+                    className="w-14 rounded border border-slate-200 bg-white px-1.5 py-1 text-center"
+                    title="Max wingspan (m)"
+                  />
+                  <span>×</span>
+                  <input
+                    type="number"
+                    aria-label="Custom max length meters"
+                    min={1}
+                    step={1}
+                    value={customGateDims.maxLengthM ?? 65}
+                    onChange={(e) =>
+                      setCustomGateDims({ ...customGateDims, maxLengthM: Number(e.target.value) || 10 })
+                    }
+                    className="w-14 rounded border border-slate-200 bg-white px-1.5 py-1 text-center"
+                    title="Max length (m)"
+                  />
+                  <span>×</span>
+                  <input
+                    type="number"
+                    aria-label="Custom max height meters"
+                    min={1}
+                    step={1}
+                    value={customGateDims.maxHeightM ?? 18}
+                    onChange={(e) =>
+                      setCustomGateDims({ ...customGateDims, maxHeightM: Number(e.target.value) || 5 })
+                    }
+                    className="w-14 rounded border border-slate-200 bg-white px-1.5 py-1 text-center"
+                    title="Max height (m)"
+                  />
+                </div>
+              )}
               <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
                 {(
                   [
@@ -1018,6 +1115,23 @@ export function AeroExplorerPage() {
                   : 140
               }
               defaultFuelPreset={!isUploaded && variantView === 'clean' ? 'jet-a1' : 'lng'}
+              pairedBaseline={
+                !isUploaded && builtin
+                  ? {
+                      label: variantView === 'lng' ? 'Clean Baseline' : 'LNG Concept',
+                      lod:
+                        findPolarAtAoA(
+                          (variantView === 'lng' ? builtin.clean : builtin.lng).polar_m080,
+                          2.0
+                        )?.lod_w ?? 20,
+                      fuelVolM3: variantView === 'lng' ? 88 : 135,
+                      fuelPresetId: variantView === 'lng' ? 'jet-a1' : 'lng',
+                    }
+                  : null
+              }
+              model={blueprintModel}
+              cruiseMach={activeVariant.parasite_drag.conditions.mach}
+              cruiseCl={findPolarAtAoA(primaryPolar, 2.0)?.cl_w ?? 0.48}
             />
           )}
 
@@ -1254,6 +1368,7 @@ export function AeroExplorerPage() {
         variant={activeVariant}
         model={blueprintModel}
         rulePack={activeRulePack}
+        snapshotUrl={lastViewerSnapshotUrl}
         lodLabel={
           isUploaded
             ? uploadedAnalysis?.peakLod

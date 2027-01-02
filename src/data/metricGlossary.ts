@@ -27,7 +27,16 @@ export type MetricId =
   | 'flight_conditions'
   | 'adg_iv_bounds'
   | 'tank_architecture'
-  | 'vsp3_cad';
+  | 'vsp3_cad'
+  | 'spanwise_load'
+  | 'oswald_e'
+  | 'breguet_range'
+  | 'payload_range'
+  | 'drag_divergence_mdd'
+  | 'static_margin'
+  | 'tail_volume'
+  | 'pareto_frontier'
+  | 'residual_audit';
 
 export interface MetricGuideEntry {
   id: MetricId;
@@ -514,6 +523,219 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
       'Click any part in the 3D Viewer to see its exact OpenVSP dimensions, Wetted Area, and Parasite Drag Share.',
     dreamWithUsRelevance:
       'Provides full auditability for Dream With Us — every chart number traces directly back to a real 3D parametric surface you can rotate, slice open (Cutaway), and explode.',
+  },
+
+  spanwise_load: {
+    id: 'spanwise_load',
+    term: 'Spanwise Lift Distribution',
+    shortLabel: 'Wing Load From Root to Tip',
+    plainTitle: 'How Lift Is Shared Along the Wingspan (Prandtl Lifting-Line)',
+    category: 'aerodynamics',
+    unit: 'c·Cl / (MAC·CL)',
+    shortHover:
+      'Compares the wing’s actual lift load from centerline to wingtip against the ideal minimum-drag elliptical distribution.',
+    dreamWithUsQuick:
+      'Checks whether winglets and wing taper spread lift smoothly without overloading the outer wingtip into premature stall.',
+    analogy:
+      'Like checking whether weight is balanced evenly along a bridge beam instead of concentrating too heavily near the ends.',
+    explanation:
+      'Solved directly from the wing sections inside any .vsp3 file using classical Prandtl lifting-line Fourier collocation (18 odd symmetric harmonics).',
+    howCalculated:
+      'Solves the coupled downwash linear system across cosine-spaced half-span stations using local chord, twist, and compressibility-adjusted lift slope.',
+    formula: 'Σ A_n · sin(nθ) · [μ(θ)·n + sin(θ)] = μ(θ)·sin(θ)·(α − α_0 + α_twist)',
+    howToRead:
+      'A curve hugging the dashed ideal ellipse minimizes induced drag; the peak local Cl(y) marker highlights where stall begins first.',
+    dreamWithUsRelevance:
+      'Lets reviewers verify instantly how ADG-IV winglet extensions shift outer-panel loading while staying inside the 52.12 m span cap.',
+  },
+
+  oswald_e: {
+    id: 'oswald_e',
+    term: 'Oswald Span Efficiency (e)',
+    shortLabel: 'Vortex Drag Efficiency',
+    plainTitle: 'How Closely Wing Lift Efficiency Matches an Ideal Ellipse',
+    category: 'aerodynamics',
+    unit: '0 – 1.0',
+    shortHover:
+      'A score near 1.0 means the wing generates lift with minimal wasted wingtip vortex drag.',
+    dreamWithUsQuick:
+      'Quantifies the aerodynamic payoff of adding winglets or refining wing taper.',
+    analogy:
+      'Like an energy-efficiency star rating strictly for how cleanly the wings slice upward without churning extra swirl behind them.',
+    explanation:
+      'Computed from the higher-order odd Fourier terms (n > 1) of the lifting-line circulation solve.',
+    howCalculated:
+      'Derived from the ratio of higher-order odd harmonic coefficients (A_3, A_5, …) to the fundamental elliptical mode A_1, plus an optional Whitcomb winglet effective-AR correction.',
+    formula: 'e = 1 / (1 + Σ_{n>1} n·(A_n / A_1)²)',
+    howToRead:
+      'Typical swept transport wings score around 0.80–0.92; an exact flat elliptic wing approaches 1.00.',
+    dreamWithUsRelevance:
+      'Directly links wingtip geometry to induced drag CDi = CL² / (π·AR·e).',
+  },
+
+  breguet_range: {
+    id: 'breguet_range',
+    term: 'Breguet Jet Range',
+    shortLabel: 'Preliminary Flight Range',
+    plainTitle: 'Constant-Cruise Range & Fuel-Burn Estimate Across Fuels',
+    category: 'design',
+    unit: 'nm / km',
+    shortHover:
+      'Classic aerospace equation turning cruise L/D, fuel energy density, TSFC, and fuel fraction into estimated mission distance.',
+    dreamWithUsQuick:
+      'Translates small drag differences directly into nautical miles and tonnes of CO₂ per flight.',
+    analogy:
+      'Like multiplying a car’s highway mpg by how many gallons fit in the tank — accounting for the car getting lighter as fuel burns off.',
+    explanation:
+      'Supports Jet-A1, cryogenic LNG, SAF 50/50 blend, and LH₂ presets with editable fuel volume, dry mass, and TSFC.',
+    howCalculated:
+      'Integrates cruise endurance and range using the natural log of initial-to-final mass ratio multiplied by cruise velocity and L/D divided by specific fuel consumption.',
+    formula: 'R = (V / (g · TSFC)) · (L/D) · ln(W_initial / W_final)',
+    howToRead:
+      'Preliminary sizing estimate only — omits climb, descent, diversion reserves, and winds.',
+    dreamWithUsRelevance:
+      'Allows immediate side-by-side range and CO₂/t·km comparisons between Clean Jet-A1 baselines and PCSSII-LNG retrofits.',
+  },
+
+  payload_range: {
+    id: 'payload_range',
+    term: 'Payload-Range Envelope',
+    shortLabel: 'Cargo vs. Distance Trade',
+    plainTitle: 'Maximum Cargo Weight Across Short, Harmonic, and Ferry Missions',
+    category: 'design',
+    unit: 't vs. nm',
+    shortHover:
+      'Shows the four classic operating corners: Max Payload, Harmonic Range, Max Fuel Range, and zero-payload Ferry Range.',
+    dreamWithUsQuick:
+      'Clarifies the true freighter trade-off when cryogenic tank volume competes with cargo weight and MTOW.',
+    analogy:
+      'Like a moving truck’s trade chart: carry full furniture a short distance, or trade some boxes for extra fuel drums to cross the country.',
+    explanation:
+      'Plotted inside Drag → Mission & Range from your editable OEW, payload, tank volume, and Breguet range parameters.',
+    howCalculated:
+      'Evaluates Breguet range at max payload up to MTOW (Harmonic), max tank volume with remaining MTOW payload (Max Fuel), and zero-payload full-tank (Ferry).',
+    howToRead:
+      'Every point beneath the blue curve is a feasible preliminary payload-range mission.',
+    dreamWithUsRelevance:
+      'Highlights why dorsal-spine LNG freighters protect main-deck pallet weight while internal tanks consume cargo volume.',
+  },
+
+  drag_divergence_mdd: {
+    id: 'drag_divergence_mdd',
+    term: 'Drag-Divergence Mach (M_dd)',
+    shortLabel: 'Transonic Shock Onset',
+    plainTitle: 'Speed Where Compressible Wave Drag Begins Rising Steeply',
+    category: 'aerodynamics',
+    unit: 'Mach',
+    shortHover:
+      'Empirical Korn-equation estimate of the Mach number where transonic shock waves trigger sharp drag rise.',
+    dreamWithUsQuick:
+      'Flags high-Mach risk honestly because potential VLM solvers omit nonlinear shock-wave drag.',
+    analogy:
+      'Like a boat’s hull speed where water piles up into a tall bow wave requiring dramatically more power to push faster.',
+    explanation:
+      'Uses wing quarter-chord sweep, average thickness-to-chord (t/c), cruise CL, and airfoil technology factor (κA).',
+    howCalculated:
+      'Applies the empirical Korn equation (Mason 1990 form) to area-weighted wing sweep and t/c, paired with Lock’s 4th-power wave-drag rise rule above M_crit.',
+    formula: 'M_dd = κA / cos(Λ) − (t/c) / cos²(Λ) − CL / (10 · cos³(Λ))',
+    howToRead:
+      'Positive margin (+0.04 or higher) indicates clean subcritical/mild cruise; negative margin flags wave-drag rise risk.',
+    dreamWithUsRelevance:
+      'Checks whether cruising widebody freighters at Mach 0.80 stays safely below shock-induced fuel penalties.',
+  },
+
+  static_margin: {
+    id: 'static_margin',
+    term: 'Static Margin (SM)',
+    shortLabel: 'Pitch Stability Cushion',
+    plainTitle: 'Distance Between Center of Gravity and Neutral Point (% MAC)',
+    category: 'design',
+    unit: '% MAC',
+    shortHover:
+      'Positive values (5–15% MAC) mean the airplane naturally pitches back toward level flight after a gust.',
+    dreamWithUsQuick:
+      'Verifies that adding heavy dorsal or aft cryogenic LNG tanks keeps the aircraft balanced and controllable.',
+    analogy:
+      'Like a weathervane or badminton shuttlecock: keeping the heavy nose ahead of the tail fins makes it fly straight on its own.',
+    explanation:
+      'Estimated from component volume/area centroids, editable Class-I mass fractions, fuel load, and horizontal tail volume coefficient.',
+    howCalculated:
+      'Computes mass-weighted longitudinal CG across all parsed components, fuel, and payload, then subtracts it from the Raymer neutral point normalized by wing MAC.',
+    formula: 'SM = (x_NP − x_CG) / MAC × 100%',
+    howToRead:
+      '5–15%: healthy positive stability · 0–5%: relaxed FBW margin · <0%: statically unstable · >20%: high trim drag.',
+    dreamWithUsRelevance:
+      'Flags aft-CG shifts on twin-internal-tank designs immediately via an interactive loading slider.',
+  },
+
+  tail_volume: {
+    id: 'tail_volume',
+    term: 'Tail Volume Coefficients (Vh, Vv)',
+    shortLabel: 'Tail Authority Sizing',
+    plainTitle: 'Raymer Non-Dimensional Horizontal & Vertical Stabilizer Sizing Ratios',
+    category: 'design',
+    unit: 'dimensionless',
+    shortHover:
+      'Measures how much leverage (area × moment arm) the horizontal and vertical tails provide relative to the main wing.',
+    dreamWithUsQuick:
+      'Checks quickly whether an uploaded or modified airframe has properly sized stabilizers.',
+    analogy:
+      'Like comparing the size and handle length of a boat’s rudder against the length of the hull.',
+    explanation:
+      'Normalized against wing area × MAC for pitch (Vh) and wing area × span for yaw (Vv).',
+    howCalculated:
+      'Measures horizontal/vertical tail areas and quarter-chord moment arms directly from parsed Wing geometry nodes relative to the main wing aerodynamic center.',
+    formula: 'V_h = (S_h · L_h) / (S_w · MAC)   |   V_v = (S_v · L_v) / (S_w · b)',
+    howToRead:
+      'Typical subsonic transport bands: Vh = 0.50–1.00, Vv = 0.04–0.09.',
+    dreamWithUsRelevance:
+      'Powers the automated sweet-spot diagnostics inside Explorer → Envelope.',
+  },
+
+  pareto_frontier: {
+    id: 'pareto_frontier',
+    term: 'Pareto Frontier',
+    shortLabel: 'Best Trade-Off Curve',
+    plainTitle: 'Set of Non-Dominated Designs Across Competing Objectives',
+    category: 'design',
+    unit: 'multi-objective',
+    shortHover:
+      'Connects every aircraft where you cannot improve one metric (like drag) without sacrificing another (like volume).',
+    dreamWithUsQuick:
+      'Instantly isolates winning concepts when comparing built-in freighters alongside uploaded .vsp3 variants.',
+    analogy:
+      'Like filtering a laptop comparison chart down to only the models that aren’t simultaneously heavier AND more expensive than another option.',
+    explanation:
+      'Evaluated dynamically in Explorer → Compare All across any pair of geometry, drag, or L/D metrics.',
+    howCalculated:
+      'Runs pairwise dominance testing across all loaded models for the chosen minimize/maximize objective pair and connects non-dominated designs in sorted order.',
+    howToRead:
+      'Cobalt dots on the dashed line are Pareto-optimal; grey dots are dominated by at least one superior alternative.',
+    dreamWithUsRelevance:
+      'Turns multi-model freighter comparisons into clear executive trade decisions.',
+  },
+
+  residual_audit: {
+    id: 'residual_audit',
+    term: 'Solver Residual Audit',
+    shortLabel: 'Estimate vs. OpenVSP Check',
+    plainTitle: 'Component-by-Component Verification Against OpenVSP Solver CSVs',
+    category: 'drag',
+    unit: 'Δ % / Δ counts',
+    shortHover:
+      'Compares the fast browser geometry estimator directly against authoritative OpenVSP CompGeom and ParasiteBuildUp outputs.',
+    dreamWithUsQuick:
+      'Builds transparent engineering trust by revealing exact agreement and flagging intersection overlaps.',
+    analogy:
+      'Checking a quick mental tip estimate against the printed restaurant receipt line by line.',
+    explanation:
+      'Aggregates duplicate symmetric OpenVSP rows safely and reports wetted area Δ%, drag area f Δ%, and CD0 Δcounts.',
+    howCalculated:
+      'Sums component rows with identical names from both solver CSVs and the browser estimator, then computes percentage differences and drag-count residuals.',
+    howToRead:
+      'Small deltas (<5%) confirm close Hoerner/Schlichting fidelity; flagged rows (>15%) typically reflect boolean intersections.',
+    dreamWithUsRelevance:
+      'Proves quantitatively where fast in-browser What-If previews agree with OpenVSP 3.57.1 and when to run a full local solve.',
   },
 };
 

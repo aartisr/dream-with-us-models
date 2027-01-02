@@ -22,10 +22,11 @@ import {
 } from '../utils/vsp3Analyzer';
 import {
   type CertificationRulePack,
+  type CustomGateDims,
   getRulePackById,
 } from '../utils/certificationRules';
 import { parseVsp3Xml } from '../utils/vsp3Parser';
-import { exportWorkspaceBundle } from '../utils/workspaceCodec';
+import { exportWorkspaceBundle, parseWorkspaceBundle } from '../utils/workspaceCodec';
 
 const STORAGE_KEY = 'openvsp_studio_uploads_v1';
 const MAX_PERSIST_BYTES = 2_400_000;
@@ -79,11 +80,16 @@ interface ModelLibraryContextValue {
   setFlightCondition: (fc: FlightCondition) => void;
   rulePackId: string;
   setRulePackId: (id: string) => void;
+  customGateDims: CustomGateDims;
+  setCustomGateDims: (dims: CustomGateDims) => void;
   activeRulePack: CertificationRulePack;
+  lastViewerSnapshotUrl: string | null;
+  setLastViewerSnapshotUrl: (url: string | null) => void;
   isUploadOpen: boolean;
   openUpload: () => void;
   closeUpload: () => void;
   uploadFiles: (files: FileList | File[], targetModelId?: string) => Promise<UploadBatchResult>;
+  importWorkspaceFile: (file: File) => Promise<{ importedCount: number; error?: string }>;
   removeUploadedModel: (id: string) => void;
   getUploadedModel: (id?: string) => UploadedModelRecord | undefined;
   getBuiltinAirframe: (id?: string) => AirframeRecord | undefined;
@@ -216,7 +222,16 @@ export function ModelLibraryProvider({ children }: { children: ReactNode }) {
     FLIGHT_CONDITION_PRESETS[0]
   );
   const [rulePackId, setRulePackId] = useState<string>('adg-iv');
-  const activeRulePack = useMemo(() => getRulePackById(rulePackId), [rulePackId]);
+  const [customGateDims, setCustomGateDims] = useState<CustomGateDims>({
+    maxSpanM: 52,
+    maxHeightM: 18,
+    maxLengthM: 65,
+  });
+  const activeRulePack = useMemo(
+    () => getRulePackById(rulePackId, customGateDims),
+    [rulePackId, customGateDims]
+  );
+  const [lastViewerSnapshotUrl, setLastViewerSnapshotUrl] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   useEffect(() => {
@@ -363,6 +378,49 @@ export function ModelLibraryProvider({ children }: { children: ReactNode }) {
     [uploadedModels]
   );
 
+  const importWorkspaceFile = useCallback(async (file: File): Promise<{ importedCount: number; error?: string }> => {
+    try {
+      const text = await file.text();
+      const ws = parseWorkspaceBundle(text);
+      const restored: UploadedModelRecord[] = [];
+      for (const u of ws.uploads) {
+        try {
+          const parsed = parseVsp3Xml(u.rawXml, u.fileName);
+          restored.push({
+            id: u.id || `import-${makeSlug(u.fileName)}-${Date.now().toString(36).slice(-4)}`,
+            name: u.name || parsed.vehicleName || u.fileName,
+            fileName: u.fileName,
+            rawXml: u.rawXml,
+            parsed,
+            sizeBytes: u.sizeBytes || u.rawXml.length,
+            uploadedAt: u.uploadedAt || new Date().toISOString(),
+            sidecars: (u.sidecars as UploadedSidecars) ?? {},
+          });
+        } catch {
+          // Skip malformed entries inside bundle
+        }
+      }
+      if (ws.rulePackId) setRulePackId(ws.rulePackId);
+      if (ws.flightConditionId) {
+        const fc = FLIGHT_CONDITION_PRESETS.find((p) => p.id === ws.flightConditionId);
+        if (fc) setFlightCondition(fc);
+      }
+      if (restored.length > 0) {
+        setUploadedModels((prev) => {
+          const existingIds = new Set(prev.map((p) => p.id));
+          const uniqueNew = restored.filter((r) => !existingIds.has(r.id));
+          return [...uniqueNew, ...prev];
+        });
+      }
+      return { importedCount: restored.length };
+    } catch (err) {
+      return {
+        importedCount: 0,
+        error: err instanceof Error ? err.message : 'Failed to import workspace bundle.',
+      };
+    }
+  }, []);
+
   const removeUploadedModel = useCallback((id: string) => {
     setUploadedModels((prev) => prev.filter((r) => r.id !== id));
   }, []);
@@ -468,11 +526,16 @@ export function ModelLibraryProvider({ children }: { children: ReactNode }) {
       setFlightCondition,
       rulePackId,
       setRulePackId,
+      customGateDims,
+      setCustomGateDims,
       activeRulePack,
+      lastViewerSnapshotUrl,
+      setLastViewerSnapshotUrl,
       isUploadOpen,
       openUpload,
       closeUpload,
       uploadFiles,
+      importWorkspaceFile,
       removeUploadedModel,
       getUploadedModel,
       getBuiltinAirframe,
@@ -489,11 +552,14 @@ export function ModelLibraryProvider({ children }: { children: ReactNode }) {
       allModelOptions,
       flightCondition,
       rulePackId,
+      customGateDims,
       activeRulePack,
+      lastViewerSnapshotUrl,
       isUploadOpen,
       openUpload,
       closeUpload,
       uploadFiles,
+      importWorkspaceFile,
       removeUploadedModel,
       getUploadedModel,
       getBuiltinAirframe,

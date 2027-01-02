@@ -110,3 +110,79 @@ export function computeBreguetMission(inputs: MissionInputs): MissionResult {
     co2PerTonneKm,
   };
 }
+
+export interface PayloadRangePoint {
+  label: string;
+  rangeNm: number;
+  payloadTonnes: number;
+  fuelTonnes: number;
+}
+
+export interface PayloadRangeEnvelope {
+  fuelLabel: string;
+  points: PayloadRangePoint[];
+  maxPayloadTonnes: number;
+  harmonicRangeNm: number;
+  maxFuelRangeNm: number;
+  ferryRangeNm: number;
+}
+
+/**
+ * Generates a classic 4-point commercial Payload-Range envelope:
+ *   A: Zero-range max payload
+ *   B: Harmonic range (max payload + fuel up to MTOW)
+ *   C: Max fuel range (full tank + reduced payload within MTOW)
+ *   D: Ferry range (full tank + zero payload)
+ */
+export function buildPayloadRangeEnvelope(params: {
+  fuelPresetId: FuelPreset['id'];
+  oewTonnes: number;
+  maxPayloadTonnes: number;
+  maxFuelVolM3: number;
+  mtowTonnes: number;
+  cruiseLod: number;
+  cruiseVelocityMS: number;
+  tsfcKgPerNh: number;
+}): PayloadRangeEnvelope {
+  const fuel = getFuelPreset(params.fuelPresetId);
+  const oew = Math.max(1, params.oewTonnes);
+  const maxPay = Math.max(0, params.maxPayloadTonnes);
+  const maxFuelT = (Math.max(0.1, params.maxFuelVolM3) * fuel.densityKgM3) / 1000;
+  const mtow = Math.max(oew + maxPay + 0.5, params.mtowTonnes);
+
+  const rangeFor = (payloadT: number, fuelT: number) =>
+    computeBreguetMission({
+      fuelPresetId: params.fuelPresetId,
+      fuelVolumeM3: (fuelT * 1000) / Math.max(1, fuel.densityKgM3),
+      dryMassTonnes: oew + payloadT,
+      cruiseLod: params.cruiseLod,
+      cruiseVelocityMS: params.cruiseVelocityMS,
+      tsfcKgPerNh: params.tsfcKgPerNh,
+    }).rangeNm;
+
+  // Point B: Max payload, remaining weight margin filled with fuel (capped by tank capacity)
+  const fuelAtB = Math.max(0, Math.min(maxFuelT, mtow - oew - maxPay));
+  const rangeB = rangeFor(maxPay, fuelAtB);
+
+  // Point C: Full tank, payload limited by MTOW
+  const payloadAtC = Math.max(0, Math.min(maxPay, mtow - oew - maxFuelT));
+  const rangeC = rangeFor(payloadAtC, maxFuelT);
+
+  // Point D: Zero payload, full tank (ferry)
+  const rangeD = rangeFor(0, maxFuelT);
+
+  return {
+    fuelLabel: fuel.label,
+    points: [
+      { label: 'Max Payload', rangeNm: 0, payloadTonnes: maxPay, fuelTonnes: 0 },
+      { label: 'Harmonic', rangeNm: rangeB, payloadTonnes: maxPay, fuelTonnes: fuelAtB },
+      { label: 'Max Fuel', rangeNm: rangeC, payloadTonnes: payloadAtC, fuelTonnes: maxFuelT },
+      { label: 'Ferry', rangeNm: rangeD, payloadTonnes: 0, fuelTonnes: maxFuelT },
+    ],
+    maxPayloadTonnes: maxPay,
+    harmonicRangeNm: rangeB,
+    maxFuelRangeNm: rangeC,
+    ferryRangeNm: rangeD,
+  };
+}
+

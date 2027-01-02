@@ -26,6 +26,7 @@ import { vsp3ModelQueryOptions } from '../queries/aeroQueries';
 import type {
   CameraPreset,
   CompareAlign,
+  CompareMode,
   DisplayMode,
   SelectedPartInfo,
 } from '../three/vsp3Scene';
@@ -51,7 +52,10 @@ export function Vsp3ViewerPage() {
     allModelOptions,
     rulePackId,
     setRulePackId,
+    customGateDims,
+    setCustomGateDims,
     activeRulePack,
+    setLastViewerSnapshotUrl,
     flightCondition,
     openUpload,
     getAnalyzedUpload,
@@ -82,6 +86,8 @@ export function Vsp3ViewerPage() {
   const [cameraRequest, setCameraRequest] = useState<CameraRequest>({ preset: 'iso', seq: 0 });
   const [compareTarget, setCompareTarget] = useState<string>('');
   const [compareAlign, setCompareAlign] = useState<CompareAlign>('nose');
+  const [compareMode, setCompareMode] = useState<CompareMode>('ghost');
+  const [clipFraction, setClipFraction] = useState<number>(0.5);
   const [whatIfOpen, setWhatIfOpen] = useState<boolean>(false);
   const [whatIfParams, setWhatIfParams] = useState<WhatIfParams>(DEFAULT_WHAT_IF_PARAMS);
   const canvasRef = useRef<Vsp3ViewerCanvasHandle | null>(null);
@@ -168,12 +174,13 @@ export function Vsp3ViewerPage() {
   const handleSnapshot = useCallback(() => {
     const dataUrl = canvasRef.current?.capturePng();
     if (!dataUrl) return;
+    setLastViewerSnapshotUrl(dataUrl);
     const slug = (activeModel?.fileName ?? 'openvsp').replace(/\.vsp3$/i, '');
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = `${slug}_3d.png`;
     a.click();
-  }, [activeModel]);
+  }, [activeModel, setLastViewerSnapshotUrl]);
 
   const handleSaveWhatIfVariant = useCallback(() => {
     if (!sourceRawXml || !baseModel || !isWhatIfModified(whatIfParams)) return;
@@ -226,6 +233,8 @@ export function Vsp3ViewerPage() {
           model={activeModel}
           compareModel={compareModel}
           compareAlign={compareAlign}
+          compareMode={compareMode}
+          clipFraction={clipFraction}
           gateRulePack={showGate ? activeRulePack : null}
           displayMode={displayMode}
           hardwareDetail={hardwareDetail}
@@ -627,19 +636,61 @@ export function Vsp3ViewerPage() {
                   >
                     {CERTIFICATION_RULE_PACKS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.label} (≤ {p.maxSpanM} m)
+                        {p.label} {p.id === 'custom' ? '' : `(≤ ${p.maxSpanM} m)`}
                       </option>
                     ))}
                   </select>
+                  {rulePackId === 'custom' && (
+                    <div className="flex items-center gap-1 font-mono text-[11px] text-slate-600">
+                      <input
+                        type="number"
+                        aria-label="Custom max span meters"
+                        min={1}
+                        step={1}
+                        value={customGateDims.maxSpanM}
+                        onChange={(e) =>
+                          setCustomGateDims({ ...customGateDims, maxSpanM: Number(e.target.value) || 10 })
+                        }
+                        className="w-14 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center"
+                        title="Max wingspan (m)"
+                      />
+                      <span>×</span>
+                      <input
+                        type="number"
+                        aria-label="Custom max length meters"
+                        min={1}
+                        step={1}
+                        value={customGateDims.maxLengthM ?? 65}
+                        onChange={(e) =>
+                          setCustomGateDims({ ...customGateDims, maxLengthM: Number(e.target.value) || 10 })
+                        }
+                        className="w-14 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center"
+                        title="Max length (m)"
+                      />
+                      <span>×</span>
+                      <input
+                        type="number"
+                        aria-label="Custom max height meters"
+                        min={1}
+                        step={1}
+                        value={customGateDims.maxHeightM ?? 18}
+                        onChange={(e) =>
+                          setCustomGateDims({ ...customGateDims, maxHeightM: Number(e.target.value) || 5 })
+                        }
+                        className="w-14 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-center"
+                        title="Max height (m)"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="flex items-center gap-1.5 text-slate-600">
-                    <span className="font-medium">Ghost Diff</span>
+                    <span className="font-medium">Compare</span>
                     <select
                       value={compareTarget}
                       onChange={(e) => setCompareTarget(e.target.value)}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-800 max-w-[190px]"
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-800 max-w-[180px]"
                     >
                       <option value="">Off</option>
                       {!isUploaded && (
@@ -657,26 +708,60 @@ export function Vsp3ViewerPage() {
                     </select>
                   </label>
                   {compareTarget && (
-                    <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setCompareAlign('nose')}
-                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                          compareAlign === 'nose' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                        }`}
-                      >
-                        Nose
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCompareAlign('center')}
-                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                          compareAlign === 'center' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                        }`}
-                      >
-                        Center
-                      </button>
-                    </div>
+                    <>
+                      <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setCompareMode('ghost')}
+                          className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                            compareMode === 'ghost' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                          }`}
+                        >
+                          Ghost
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCompareMode('clip')}
+                          className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                            compareMode === 'clip' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                          }`}
+                        >
+                          Wipe
+                        </button>
+                      </div>
+                      {compareMode === 'clip' && (
+                        <input
+                          type="range"
+                          aria-label="Longitudinal split wipe position"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={clipFraction}
+                          onChange={(e) => setClipFraction(Number(e.target.value))}
+                          className="h-1.5 w-20 cursor-pointer accent-blue-600"
+                        />
+                      )}
+                      <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setCompareAlign('nose')}
+                          className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                            compareAlign === 'nose' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                          }`}
+                        >
+                          Nose
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCompareAlign('center')}
+                          className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                            compareAlign === 'center' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                          }`}
+                        >
+                          Center
+                        </button>
+                      </div>
+                    </>
                   )}
                 </div>
               </div>

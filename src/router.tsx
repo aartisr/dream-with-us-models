@@ -18,6 +18,11 @@ import { Vsp3ViewerPage } from './routes/Vsp3ViewerPage';
 
 interface ExplorerSearch {
   airframe?: string;
+  tab?: 'polar' | 'geometry' | 'drag' | 'envelope';
+  variant?: 'lng' | 'clean';
+  rulePack?: string;
+  condition?: string;
+  compare?: string;
 }
 
 interface ViewerSearch {
@@ -176,6 +181,14 @@ const indexRoute = createRoute({
   path: '/',
   validateSearch: (raw: Record<string, unknown>): ExplorerSearch => ({
     airframe: typeof raw.airframe === 'string' ? raw.airframe : undefined,
+    tab:
+      raw.tab === 'polar' || raw.tab === 'geometry' || raw.tab === 'drag' || raw.tab === 'envelope'
+        ? raw.tab
+        : undefined,
+    variant: raw.variant === 'clean' ? 'clean' : raw.variant === 'lng' ? 'lng' : undefined,
+    rulePack: typeof raw.rulePack === 'string' ? raw.rulePack : undefined,
+    condition: typeof raw.condition === 'string' ? raw.condition : undefined,
+    compare: typeof raw.compare === 'string' ? raw.compare : undefined,
   }),
   component: AeroExplorerPage,
 });

@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import {
   type CameraPreset,
   type CompareAlign,
+  type CompareMode,
   type DisplayMode,
   type SelectedPartInfo,
   Vsp3ViewportEngine,
@@ -22,6 +23,8 @@ interface Vsp3ViewerCanvasProps {
   model: ParsedVsp3Model | null;
   compareModel?: ParsedVsp3Model | null;
   compareAlign?: CompareAlign;
+  compareMode?: CompareMode;
+  clipFraction?: number;
   gateRulePack?: CertificationRulePack | null;
   displayMode: DisplayMode;
   hardwareDetail: boolean;
@@ -41,6 +44,8 @@ export const Vsp3ViewerCanvas = forwardRef<Vsp3ViewerCanvasHandle, Vsp3ViewerCan
       model,
       compareModel = null,
       compareAlign = 'nose',
+      compareMode = 'ghost',
+      clipFraction = 0.5,
       gateRulePack = null,
       displayMode,
       hardwareDetail,
@@ -92,14 +97,18 @@ export const Vsp3ViewerCanvas = forwardRef<Vsp3ViewerCanvasHandle, Vsp3ViewerCan
     useEffect(() => {
       if (model && engineRef.current) {
         engineRef.current.loadModel(model, true);
-        engineRef.current.setCompareModel(compareModel, compareAlign);
+        engineRef.current.setCompareModel(compareModel, compareAlign, compareMode, clipFraction);
         engineRef.current.setGateRulePack(gateRulePack);
       }
     }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
-      engineRef.current?.setCompareModel(compareModel, compareAlign);
-    }, [compareModel, compareAlign]);
+      engineRef.current?.setCompareModel(compareModel, compareAlign, compareMode, clipFraction);
+    }, [compareModel, compareAlign]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+      engineRef.current?.setCompareClip(compareMode, clipFraction);
+    }, [compareMode, clipFraction]);
 
     useEffect(() => {
       engineRef.current?.setGateRulePack(gateRulePack);
