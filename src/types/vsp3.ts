@@ -2,7 +2,14 @@
  * Domain types for browser-parsed OpenVSP (.vsp3) XML assemblies.
  */
 
-export type VspGeomType = 'Fuselage' | 'Wing' | 'Pod' | 'Unknown';
+export type VspGeomType =
+  | 'Fuselage'
+  | 'Wing'
+  | 'Pod'
+  | 'Ellipsoid'
+  | 'Stack'
+  | 'Prop'
+  | 'Unknown';
 
 export type AeroPartRole =
   | 'fuselage'
@@ -78,10 +85,22 @@ export interface PodSpec {
   fineRatio: number;
 }
 
+export interface EllipsoidSpec {
+  aRadius: number;
+  bRadius: number;
+  cRadius: number;
+}
+
+export interface PropSpec {
+  diameter: number;
+  numBlades: number;
+}
+
 export interface VspGeomNode {
   id: string;
   name: string;
   typeName: VspGeomType;
+  rawTypeName: string;
   role: AeroPartRole;
   parentId: string;
   xform: VspXForm;
@@ -93,6 +112,8 @@ export interface VspGeomNode {
   wingRootCurve?: AirfoilCurve;
   wingSections?: WingSectionSpec[];
   pod?: PodSpec;
+  ellipsoid?: EllipsoidSpec;
+  prop?: PropSpec;
 }
 
 export interface ParsedVsp3Model {

@@ -17,9 +17,12 @@ import {
   createMirroredXZGeometry,
   createMirroredXZWireGeometry,
 } from './vsp3Geometry';
+import type { CertificationRulePack } from '../utils/certificationRules';
+import { buildGateCageOverlay, type GateCageHandle } from './gateCageOverlay';
 
 export type CameraPreset = 'iso' | 'top' | 'side' | 'front' | 'cryo';
 export type DisplayMode = 'shaded' | 'cutaway' | 'wireframe';
+export type CompareAlign = 'nose' | 'center';
 
 export interface SelectedPartInfo {
   id: string;
@@ -129,6 +132,10 @@ export class Vsp3ViewportEngine {
   private clickableMeshes: THREE.Mesh[] = [];
   private hoveredMesh: THREE.Mesh | null = null;
   private selectedNodeId: string | null = null;
+  private compareGroup: THREE.Group | null = null;
+  private compareDisposables: Array<{ dispose: () => void }> = [];
+  private activeGatePack: CertificationRulePack | null = null;
+  private gateCage: GateCageHandle | null = null;
 
   private isSoftwareGl = false;
   private modelRadius = 28;
@@ -976,6 +983,7 @@ export class Vsp3ViewportEngine {
 
     this.applyDisplayModeMaterials();
     this.applyExplodeOffset();
+    this.rebuildGateCage();
 
     if (resetCamera) {
       this.userHasOrbited = false;
@@ -1056,6 +1064,137 @@ export class Vsp3ViewportEngine {
     this.applyPartHighlights();
     this.emitSelectedInfo();
     this.requestRender();
+  }
+
+  private clearGateCage() {
+    if (this.gateCage) {
+      this.scene.remove(this.gateCage.group);
+      this.gateCage.dispose();
+      this.gateCage = null;
+    }
+  }
+
+  private rebuildGateCage() {
+    this.clearGateCage();
+    if (!this.activeGatePack || !this.hasLoadedModel) return;
+    this.gateCage = buildGateCageOverlay(this.activeGatePack, this.modelBox);
+    this.scene.add(this.gateCage.group);
+  }
+
+  public setGateRulePack(rulePack: CertificationRulePack | null) {
+    this.activeGatePack = rulePack;
+    this.rebuildGateCage();
+    this.requestRender();
+  }
+
+  private clearCompareOverlay() {
+    if (this.compareGroup) {
+      this.aircraftNative.remove(this.compareGroup);
+      this.compareGroup = null;
+    }
+    for (const d of this.compareDisposables) {
+      d.dispose();
+    }
+    this.compareDisposables = [];
+  }
+
+  /**
+   * Renders a translucent cobalt wireframe ghost of a second .vsp3 model aligned to the active aircraft.
+   * Never alters the active camera pose or clickable mesh raycast set.
+   */
+  public setCompareModel(model: ParsedVsp3Model | null, align: CompareAlign = 'nose') {
+    this.clearCompareOverlay();
+    if (!model) {
+      this.requestRender();
+      return;
+    }
+
+    const group = new THREE.Group();
+    group.name = 'GhostCompareOverlay';
+    const highDetail = false;
+    const wireMat = new THREE.LineBasicMaterial({
+      color: 0x2563eb,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+    });
+    const ghostMat = new THREE.MeshBasicMaterial({
+      color: 0x3b82f6,
+      transparent: true,
+      opacity: 0.08,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+      side: THREE.DoubleSide,
+    });
+    this.compareDisposables.push(wireMat, ghostMat);
+
+    for (const node of model.geoms) {
+      const pivot = new THREE.Group();
+      pivot.position.set(node.xform.x, node.xform.y, node.xform.z);
+      pivot.rotation.set(
+        node.xform.rxDeg * DEG2RAD,
+        node.xform.ryDeg * DEG2RAD,
+        node.xform.rzDeg * DEG2RAD,
+        'XYZ'
+      );
+      pivot.scale.setScalar((node.xform.scale || 1) * 1.002);
+
+      const { surface, wire } = buildGeomNodeGeometry(node, highDetail);
+      this.compareDisposables.push(surface, wire);
+      const mesh = new THREE.Mesh(surface, ghostMat);
+      const line = new THREE.LineSegments(wire, wireMat);
+      mesh.renderOrder = 8;
+      line.renderOrder = 9;
+      pivot.add(mesh, line);
+
+      if (node.symPlanarXZ) {
+        const mSurf = createMirroredXZGeometry(surface);
+        const mWire = createMirroredXZWireGeometry(wire);
+        this.compareDisposables.push(mSurf, mWire);
+        const mMesh = new THREE.Mesh(mSurf, ghostMat);
+        const mLine = new THREE.LineSegments(mWire, wireMat);
+        mMesh.renderOrder = 8;
+        mLine.renderOrder = 9;
+        if (Math.abs(node.xform.y) > 1e-4) {
+          const mp = new THREE.Group();
+          mp.position.set(node.xform.x, -node.xform.y, node.xform.z);
+          mp.rotation.set(
+            -node.xform.rxDeg * DEG2RAD,
+            node.xform.ryDeg * DEG2RAD,
+            -node.xform.rzDeg * DEG2RAD,
+            'XYZ'
+          );
+          mp.scale.setScalar((node.xform.scale || 1) * 1.002);
+          mp.add(mMesh, mLine);
+          group.add(mp);
+        } else {
+          pivot.add(mMesh, mLine);
+        }
+      }
+
+      group.add(pivot);
+    }
+
+    if (align === 'center' && this.parts.length > 0) {
+      const refCenter = new THREE.Vector3();
+      const refBox = new THREE.Box3().setFromObject(group);
+      refBox.getCenter(refCenter);
+      const nativeBox = new THREE.Box3().setFromObject(this.aircraftNative);
+      const nativeCenter = new THREE.Vector3();
+      nativeBox.getCenter(nativeCenter);
+      group.position.subVectors(nativeCenter, refCenter);
+    }
+
+    this.compareGroup = group;
+    this.aircraftNative.add(group);
+    this.requestRender();
+  }
+
+  public capturePngDataUrl(): string {
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
   }
 
   /**
@@ -1261,6 +1400,8 @@ export class Vsp3ViewportEngine {
     this.controls.removeEventListener('change', this.handleControlsChange);
     this.controls.dispose();
 
+    this.clearGateCage();
+    this.clearCompareOverlay();
     this.clearCurrentModel();
     this.floorMesh.geometry.dispose();
     (this.floorMesh.material as THREE.Material).dispose();

@@ -33,11 +33,13 @@ export function EngineeringGuidePage() {
     [bundle]
   );
 
+  const uploadedActive = search.airframe && !bundle.airframes[search.airframe] ? search.airframe : undefined;
   const selectedId =
     search.airframe && bundle.airframes[search.airframe]
       ? search.airframe
       : airframeEntries[0]?.id ?? '';
   const selectedAirframe = bundle.airframes[selectedId] ?? bundle.airframes[airframeEntries[0].id];
+  const backAirframeId = uploadedActive ?? selectedId;
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | MetricCategory>('all');
   const highlightedTopic = search.topic as MetricId | undefined;
@@ -67,20 +69,20 @@ export function EngineeringGuidePage() {
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <Link
               to="/"
-              search={{ airframe: selectedId }}
+              search={{ airframe: backAirframeId }}
               className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-900"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back to Aero Explorer
+              Back to Explorer
             </Link>
             <span className="text-slate-300">|</span>
             <Link
               to="/viewer"
-              search={{ airframe: selectedId, variant: 'lng' }}
+              search={{ airframe: backAirframeId, variant: uploadedActive ? undefined : 'lng' }}
               className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
             >
               <Box className="h-3.5 w-3.5" aria-hidden="true" />
-              Inspect {selectedAirframe.name} in 3D
+              Inspect in 3D
             </Link>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">

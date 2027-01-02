@@ -1,19 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   type CameraPreset,
+  type CompareAlign,
   type DisplayMode,
   type SelectedPartInfo,
   Vsp3ViewportEngine,
 } from '../three/vsp3Scene';
 import type { ParsedVsp3Model } from '../types/vsp3';
+import type { CertificationRulePack } from '../utils/certificationRules';
 
 export interface CameraRequest {
   preset: CameraPreset;
   seq: number;
 }
 
+export interface Vsp3ViewerCanvasHandle {
+  capturePng: () => string | null;
+}
+
 interface Vsp3ViewerCanvasProps {
   model: ParsedVsp3Model | null;
+  compareModel?: ParsedVsp3Model | null;
+  compareAlign?: CompareAlign;
+  gateRulePack?: CertificationRulePack | null;
   displayMode: DisplayMode;
   hardwareDetail: boolean;
   explodeFactor: number;
@@ -26,101 +35,127 @@ interface Vsp3ViewerCanvasProps {
 /**
  * Isolated Three.js viewport wrapper keeping all WebGL lifecycle out of React state.
  */
-export function Vsp3ViewerCanvas({
-  model,
-  displayMode,
-  hardwareDetail,
-  explodeFactor,
-  showGrid,
-  autoRotate,
-  cameraRequest,
-  onSelectPart,
-}: Vsp3ViewerCanvasProps) {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-  const engineRef = useRef<Vsp3ViewportEngine | null>(null);
-  const onSelectRef = useRef(onSelectPart);
-  onSelectRef.current = onSelectPart;
+export const Vsp3ViewerCanvas = forwardRef<Vsp3ViewerCanvasHandle, Vsp3ViewerCanvasProps>(
+  function Vsp3ViewerCanvas(
+    {
+      model,
+      compareModel = null,
+      compareAlign = 'nose',
+      gateRulePack = null,
+      displayMode,
+      hardwareDetail,
+      explodeFactor,
+      showGrid,
+      autoRotate,
+      cameraRequest,
+      onSelectPart,
+    },
+    ref
+  ) {
+    const mountRef = useRef<HTMLDivElement | null>(null);
+    const engineRef = useRef<Vsp3ViewportEngine | null>(null);
+    const onSelectRef = useRef(onSelectPart);
+    onSelectRef.current = onSelectPart;
 
-  const [contextLost, setContextLost] = useState(false);
-  const [webglError, setWebglError] = useState<string | null>(null);
+    const [contextLost, setContextLost] = useState(false);
+    const [webglError, setWebglError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return undefined;
+    useImperativeHandle(
+      ref,
+      () => ({
+        capturePng: () => engineRef.current?.capturePngDataUrl() ?? null,
+      }),
+      []
+    );
 
-    try {
-      const engine = new Vsp3ViewportEngine(container, {
-        onSelectPart: (part) => onSelectRef.current(part),
-        onContextLost: (lost) => setContextLost(lost),
-      });
-      engineRef.current = engine;
+    useEffect(() => {
+      const container = mountRef.current;
+      if (!container) return undefined;
 
-      return () => {
-        engine.dispose();
-        engineRef.current = null;
-      };
-    } catch (err) {
-      setWebglError(err instanceof Error ? err.message : 'WebGL initialization failed.');
-      return undefined;
-    }
-  }, []);
+      try {
+        const engine = new Vsp3ViewportEngine(container, {
+          onSelectPart: (part) => onSelectRef.current(part),
+          onContextLost: (lost) => setContextLost(lost),
+        });
+        engineRef.current = engine;
 
-  useEffect(() => {
-    if (model && engineRef.current) {
-      engineRef.current.loadModel(model, true);
-    }
-  }, [model]);
+        return () => {
+          engine.dispose();
+          engineRef.current = null;
+        };
+      } catch (err) {
+        setWebglError(err instanceof Error ? err.message : 'WebGL initialization failed.');
+        return undefined;
+      }
+    }, []);
 
-  useEffect(() => {
-    engineRef.current?.setDisplayMode(displayMode);
-  }, [displayMode]);
+    useEffect(() => {
+      if (model && engineRef.current) {
+        engineRef.current.loadModel(model, true);
+        engineRef.current.setCompareModel(compareModel, compareAlign);
+        engineRef.current.setGateRulePack(gateRulePack);
+      }
+    }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    engineRef.current?.setHardwareDetail(hardwareDetail);
-  }, [hardwareDetail]);
+    useEffect(() => {
+      engineRef.current?.setCompareModel(compareModel, compareAlign);
+    }, [compareModel, compareAlign]);
 
-  useEffect(() => {
-    engineRef.current?.setExplodeFactor(explodeFactor);
-  }, [explodeFactor]);
+    useEffect(() => {
+      engineRef.current?.setGateRulePack(gateRulePack);
+    }, [gateRulePack]);
 
-  useEffect(() => {
-    engineRef.current?.setGridVisible(showGrid);
-  }, [showGrid]);
+    useEffect(() => {
+      engineRef.current?.setDisplayMode(displayMode);
+    }, [displayMode]);
 
-  useEffect(() => {
-    engineRef.current?.setAutoRotate(autoRotate);
-  }, [autoRotate]);
+    useEffect(() => {
+      engineRef.current?.setHardwareDetail(hardwareDetail);
+    }, [hardwareDetail]);
 
-  useEffect(() => {
-    if (cameraRequest.seq > 0) {
-      engineRef.current?.setCameraPreset(cameraRequest.preset, false);
-    }
-  }, [cameraRequest]);
+    useEffect(() => {
+      engineRef.current?.setExplodeFactor(explodeFactor);
+    }, [explodeFactor]);
 
-  return (
-    <div className="relative h-full w-full select-none">
-      <div
-        ref={mountRef}
-        className="h-full w-full"
-        aria-label="Interactive OpenVSP 3D CAD Viewport"
-      />
+    useEffect(() => {
+      engineRef.current?.setGridVisible(showGrid);
+    }, [showGrid]);
 
-      {webglError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-100 p-6">
-          <div className="max-w-md rounded-lg border border-slate-300 bg-white p-6 text-center space-y-2">
-            <h2 className="text-sm font-semibold text-slate-900">3D Viewport Unavailable</h2>
-            <p className="text-xs text-slate-600">{webglError}</p>
+    useEffect(() => {
+      engineRef.current?.setAutoRotate(autoRotate);
+    }, [autoRotate]);
+
+    useEffect(() => {
+      if (cameraRequest.seq > 0) {
+        engineRef.current?.setCameraPreset(cameraRequest.preset, false);
+      }
+    }, [cameraRequest]);
+
+    return (
+      <div className="relative h-full w-full select-none">
+        <div
+          ref={mountRef}
+          className="h-full w-full"
+          aria-label="Interactive OpenVSP 3D CAD Viewport"
+        />
+
+        {webglError && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-100 p-6">
+            <div className="max-w-md rounded-lg border border-slate-300 bg-white p-6 text-center space-y-2">
+              <h2 className="text-sm font-semibold text-slate-900">3D Viewport Unavailable</h2>
+              <p className="text-xs text-slate-600">{webglError}</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {contextLost && !webglError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 p-6">
-          <div className="rounded-lg border border-slate-300 bg-white px-5 py-4 text-xs text-slate-700">
-            WebGL rendering context paused — restoring viewport...
+        {contextLost && !webglError && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 p-6">
+            <div className="rounded-lg border border-slate-300 bg-white px-5 py-4 text-xs text-slate-700">
+              WebGL rendering context paused — restoring viewport...
+            </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
+        )}
+      </div>
+    );
+  }
+);

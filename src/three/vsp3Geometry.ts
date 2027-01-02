@@ -531,7 +531,7 @@ export function createMirroredXZWireGeometry(source: THREE.BufferGeometry): THRE
 }
 
 export function buildGeomNodeGeometry(node: VspGeomNode, highDetail: boolean): BuiltGeomPair {
-  if (node.typeName === 'Fuselage') {
+  if (node.typeName === 'Fuselage' || node.typeName === 'Stack') {
     return buildFuselageGeometry(node, highDetail);
   }
   if (node.typeName === 'Wing') {
@@ -539,6 +539,22 @@ export function buildGeomNodeGeometry(node: VspGeomNode, highDetail: boolean): B
   }
   if (node.typeName === 'Pod') {
     return buildPodGeometry(node, highDetail);
+  }
+  if (node.typeName === 'Ellipsoid' && node.ellipsoid) {
+    const segs = highDetail ? 28 : 16;
+    const sphere = new THREE.SphereGeometry(1, segs, Math.max(10, Math.floor(segs * 0.7)));
+    sphere.scale(
+      Math.max(0.1, node.ellipsoid.aRadius),
+      Math.max(0.1, node.ellipsoid.bRadius),
+      Math.max(0.1, node.ellipsoid.cRadius)
+    );
+    return { surface: sphere, wire: new THREE.EdgesGeometry(sphere, 16) };
+  }
+  if (node.typeName === 'Prop' && node.prop) {
+    const r = Math.max(0.2, node.prop.diameter * 0.5);
+    const disk = new THREE.CylinderGeometry(r, r, Math.max(0.05, r * 0.04), highDetail ? 32 : 20);
+    disk.rotateZ(-Math.PI / 2);
+    return { surface: disk, wire: new THREE.EdgesGeometry(disk, 20) };
   }
   const { xLen, yLen, zLen } = node.bbox;
   const box = new THREE.BoxGeometry(Math.max(0.5, xLen), Math.max(0.5, yLen), Math.max(0.5, zLen));

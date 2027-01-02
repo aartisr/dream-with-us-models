@@ -1,15 +1,17 @@
 /**
  * Client-side OpenVSP (.vsp3) XML parser using native DOMParser.
- * Extracts hierarchical Geom nodes, Fuselage XSecs, WingSections, and Pod parameters.
+ * Extracts hierarchical Geom nodes, Fuselage/Stack XSecs, WingSections, Pods, Ellipsoids, and Props.
  */
 
 import type {
   AeroPartRole,
   AirfoilCurve,
+  EllipsoidSpec,
   FuselageCurveType,
   FuselageStation,
   ParsedVsp3Model,
   PodSpec,
+  PropSpec,
   VspBBox,
   VspGeomNode,
   VspGeomType,
@@ -64,40 +66,59 @@ function parseBBox(parmContainer: Element | null): VspBBox {
   };
 }
 
-function parseXForm(parmContainer: Element | null): VspXForm {
+function parseXForm(parmContainer: Element | null): { xform: VspXForm; isAbs: boolean } {
   const xf = directChild(parmContainer, 'XForm');
+  const absX = directChild(xf, 'X_Location');
+  const absY = directChild(xf, 'Y_Location');
+  const absZ = directChild(xf, 'Z_Location');
+  const isAbs = Boolean(absX || absY || absZ);
   return {
-    x: readParmVal(xf, 'X_Location', readParmVal(xf, 'X_Rel_Location', 0)),
-    y: readParmVal(xf, 'Y_Location', readParmVal(xf, 'Y_Rel_Location', 0)),
-    z: readParmVal(xf, 'Z_Location', readParmVal(xf, 'Z_Rel_Location', 0)),
-    rxDeg: readParmVal(xf, 'X_Rotation', readParmVal(xf, 'X_Rel_Rotation', 0)),
-    ryDeg: readParmVal(xf, 'Y_Rotation', readParmVal(xf, 'Y_Rel_Rotation', 0)),
-    rzDeg: readParmVal(xf, 'Z_Rotation', readParmVal(xf, 'Z_Rel_Rotation', 0)),
-    scale: readParmVal(xf, 'Scale', 1) || 1,
+    isAbs,
+    xform: {
+      x: readParmVal(xf, 'X_Location', readParmVal(xf, 'X_Rel_Location', 0)),
+      y: readParmVal(xf, 'Y_Location', readParmVal(xf, 'Y_Rel_Location', 0)),
+      z: readParmVal(xf, 'Z_Location', readParmVal(xf, 'Z_Rel_Location', 0)),
+      rxDeg: readParmVal(xf, 'X_Rotation', readParmVal(xf, 'X_Rel_Rotation', 0)),
+      ryDeg: readParmVal(xf, 'Y_Rotation', readParmVal(xf, 'Y_Rel_Rotation', 0)),
+      rzDeg: readParmVal(xf, 'Z_Rotation', readParmVal(xf, 'Z_Rel_Rotation', 0)),
+      scale: readParmVal(xf, 'Scale', 1) || 1,
+    },
   };
 }
 
 export function classifyAeroRole(name: string, typeName: VspGeomType): AeroPartRole {
   const lower = name.toLowerCase();
-  if (lower.includes('fairing') || lower.includes('spine')) return 'fairing';
+  if (lower.includes('fairing') || lower.includes('spine') || lower.includes('cowl')) return 'fairing';
   if (typeName === 'Wing') {
-    if (lower.includes('vertical') || lower.includes('vstab') || lower.includes('fin')) return 'vstab';
-    if (lower.includes('horizontal') || lower.includes('hstab') || lower.includes('tailplane')) return 'hstab';
+    if (lower.includes('vertical') || lower.includes('vstab') || lower.includes('fin') || lower.includes('rudder')) {
+      return 'vstab';
+    }
+    if (lower.includes('horizontal') || lower.includes('hstab') || lower.includes('tailplane') || lower.includes('elev')) {
+      return 'hstab';
+    }
     return 'wing';
   }
-  if (typeName === 'Fuselage') {
+  if (typeName === 'Fuselage' || typeName === 'Stack') {
+    if (lower.includes('nacelle') || lower.includes('engine') || lower.includes('duct')) return 'nacelle';
     return 'fuselage';
   }
-  if (lower.includes('nacelle') || lower.includes('engine') || lower.includes('cf6')) return 'nacelle';
-  if (lower.includes('vessel') || lower.includes('cryo') || lower.includes('tank') || lower.includes('lng')) {
+  if (lower.includes('nacelle') || lower.includes('engine') || lower.includes('cf6') || lower.includes('prop')) {
+    return 'nacelle';
+  }
+  if (lower.includes('vessel') || lower.includes('cryo') || lower.includes('tank') || lower.includes('lng') || lower.includes('lh2')) {
     return 'cryo_tank';
   }
-  if (lower.includes('fuselage')) return 'fuselage';
+  if (lower.includes('fuselage') || lower.includes('body') || lower.includes('hull')) return 'fuselage';
   return 'other';
 }
 
 function normalizeGeomType(raw: string): VspGeomType {
-  if (raw === 'Fuselage' || raw === 'Wing' || raw === 'Pod') return raw;
+  if (raw === 'Fuselage') return 'Fuselage';
+  if (raw === 'Wing') return 'Wing';
+  if (raw === 'Pod') return 'Pod';
+  if (raw === 'Ellipsoid') return 'Ellipsoid';
+  if (raw === 'Stack') return 'Stack';
+  if (raw === 'Prop' || raw === 'Propeller') return 'Prop';
   return 'Unknown';
 }
 
@@ -109,12 +130,13 @@ function parseCurveType(rawName: string): FuselageCurveType {
   return 'Ellipse';
 }
 
-function parseFuselageStations(geomEl: Element, fallbackLen: number): FuselageStation[] {
-  const fg = directChild(geomEl, 'FuselageGeom');
+function parseFuselageStations(geomEl: Element, fallbackLen: number, containerTag: 'FuselageGeom' | 'StackGeom' = 'FuselageGeom'): FuselageStation[] {
+  const fg = directChild(geomEl, containerTag);
   const surf = directChild(fg, 'XSecSurf');
   const xsecs = directChildren(surf, 'XSec');
+  let cumulativeX = 0;
 
-  return xsecs.map((xs) => {
+  return xsecs.map((xs, idx) => {
     const xsecParms = directChild(directChild(xs, 'ParmContainer'), 'XSec');
     const curvePc = directChild(directChild(directChild(xs, 'XSec'), 'XSecCurve'), 'ParmContainer');
     const curveName = readText(curvePc, 'Name', 'Ellipse');
@@ -154,11 +176,28 @@ function parseFuselageStations(geomEl: Element, fallbackLen: number): FuselageSt
       height = readParmVal(xcParms, 'Ellipse_Height', 1);
     }
 
+    const refLen = readParmVal(xsecParms, 'RefLength', fallbackLen) || fallbackLen || 1;
+    let xLocPct = readParmVal(xsecParms, 'XLocPercent', Number.NaN);
+    let yLocPct = readParmVal(xsecParms, 'YLocPercent', 0);
+    let zLocPct = readParmVal(xsecParms, 'ZLocPercent', 0);
+
+    if (!Number.isFinite(xLocPct)) {
+      if (containerTag === 'StackGeom') {
+        const dx = idx === 0 ? 0 : readParmVal(xsecParms, 'XDelta', fallbackLen / Math.max(1, xsecs.length - 1));
+        cumulativeX += dx;
+        xLocPct = fallbackLen > 0 ? cumulativeX / fallbackLen : idx / Math.max(1, xsecs.length - 1);
+        yLocPct = fallbackLen > 0 ? readParmVal(xsecParms, 'YDelta', 0) / fallbackLen : 0;
+        zLocPct = fallbackLen > 0 ? readParmVal(xsecParms, 'ZDelta', 0) / fallbackLen : 0;
+      } else {
+        xLocPct = xsecs.length > 1 ? idx / (xsecs.length - 1) : 0;
+      }
+    }
+
     return {
-      xLocPct: readParmVal(xsecParms, 'XLocPercent', 0),
-      yLocPct: readParmVal(xsecParms, 'YLocPercent', 0),
-      zLocPct: readParmVal(xsecParms, 'ZLocPercent', 0),
-      refLength: readParmVal(xsecParms, 'RefLength', fallbackLen) || fallbackLen,
+      xLocPct,
+      yLocPct,
+      zLocPct,
+      refLength: containerTag === 'StackGeom' ? fallbackLen : refLen,
       curveType,
       width,
       height,
@@ -228,6 +267,23 @@ function parsePodData(pc: Element | null, bbox: VspBBox): PodSpec {
   return { length, fineRatio };
 }
 
+function parseEllipsoidData(pc: Element | null, bbox: VspBBox): EllipsoidSpec {
+  const design = directChild(pc, 'Design');
+  return {
+    aRadius: readParmVal(design, 'A_Radius', Math.max(0.25, bbox.xLen * 0.5)),
+    bRadius: readParmVal(design, 'B_Radius', Math.max(0.25, bbox.yLen * 0.5)),
+    cRadius: readParmVal(design, 'C_Radius', Math.max(0.25, bbox.zLen * 0.5)),
+  };
+}
+
+function parsePropData(pc: Element | null, bbox: VspBBox): PropSpec {
+  const design = directChild(pc, 'Design');
+  return {
+    diameter: readParmVal(design, 'Diameter', Math.max(0.5, bbox.yLen || bbox.zLen || 2)),
+    numBlades: Math.max(2, Math.round(readParmVal(design, 'NumBlade', 3))),
+  };
+}
+
 export function parseVsp3Xml(xmlText: string, fileName = 'model.vsp3'): ParsedVsp3Model {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlText, 'application/xml');
@@ -248,19 +304,23 @@ export function parseVsp3Xml(xmlText: string, fileName = 'model.vsp3'): ParsedVs
   }
 
   const vehiclePc = directChild(vehicleEl, 'ParmContainer');
-  const vehicleName = readText(vehiclePc, 'Name', fileName);
+  const vehicleName = readText(vehiclePc, 'Name', fileName.replace(/\.vsp3$/i, ''));
   const vehicleBBox = parseBBox(vehiclePc);
 
   const geomEls = directChildren(vehicleEl, 'Geom');
+  const relFlags = new Map<string, boolean>();
+
   const geoms: VspGeomNode[] = geomEls.map((geomEl) => {
     const pc = directChild(geomEl, 'ParmContainer');
     const gb = directChild(geomEl, 'GeomBase');
-    const id = readText(pc, 'ID', crypto.randomUUID?.() ?? Math.random().toString(36).slice(2));
+    const id = readText(pc, 'ID', globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2));
     const name = readText(pc, 'Name', 'Unnamed_Geom');
-    const typeName = normalizeGeomType(readText(gb, 'TypeName', 'Unknown'));
+    const rawTypeName = readText(gb, 'TypeName', 'Unknown');
+    const typeName = normalizeGeomType(rawTypeName);
     const parentId = readText(gb, 'ParentID', 'NONE');
     const bbox = parseBBox(pc);
-    const xform = parseXForm(pc);
+    const { xform, isAbs } = parseXForm(pc);
+    relFlags.set(id, isAbs);
     const symEl = directChild(pc, 'Sym');
     const symPlanarXZ = (Math.round(readParmVal(symEl, 'Sym_Planar_Flag', 0)) & 2) !== 0;
     const shapeEl = directChild(pc, 'Shape');
@@ -272,6 +332,7 @@ export function parseVsp3Xml(xmlText: string, fileName = 'model.vsp3'): ParsedVs
       id,
       name,
       typeName,
+      rawTypeName,
       role,
       parentId,
       xform,
@@ -282,19 +343,37 @@ export function parseVsp3Xml(xmlText: string, fileName = 'model.vsp3'): ParsedVs
     };
 
     if (typeName === 'Fuselage') {
-      node.fuselageStations = parseFuselageStations(geomEl, bbox.xLen || 10);
+      node.fuselageStations = parseFuselageStations(geomEl, bbox.xLen || 10, 'FuselageGeom');
+    } else if (typeName === 'Stack') {
+      node.fuselageStations = parseFuselageStations(geomEl, bbox.xLen || 4, 'StackGeom');
     } else if (typeName === 'Wing') {
       const wingData = parseWingData(geomEl);
       node.wingRootCurve = wingData.wingRootCurve;
       node.wingSections = wingData.wingSections;
     } else if (typeName === 'Pod') {
       node.pod = parsePodData(pc, bbox);
+    } else if (typeName === 'Ellipsoid') {
+      node.ellipsoid = parseEllipsoidData(pc, bbox);
+    } else if (typeName === 'Prop') {
+      node.prop = parsePropData(pc, bbox);
     }
 
     return node;
   });
 
-  // Compute tight overall BBox fallback if XML BBox was empty
+  // Resolve relative transforms when XML omitted absolute X_Location / Y_Location / Z_Location
+  const byId = new Map<string, VspGeomNode>(geoms.map((g) => [g.id, g]));
+  for (const g of geoms) {
+    if (!relFlags.get(g.id) && g.parentId && g.parentId !== 'NONE') {
+      const parent = byId.get(g.parentId);
+      if (parent) {
+        g.xform.x += parent.xform.x;
+        g.xform.y += parent.xform.y;
+        g.xform.z += parent.xform.z;
+      }
+    }
+  }
+
   let computedBBox = vehicleBBox;
   if (computedBBox.xLen <= 0 && geoms.length > 0) {
     let minX = Infinity;
@@ -304,21 +383,28 @@ export function parseVsp3Xml(xmlText: string, fileName = 'model.vsp3'): ParsedVs
     let minZ = Infinity;
     let maxZ = -Infinity;
     for (const g of geoms) {
-      minX = Math.min(minX, g.bbox.xMin);
-      maxX = Math.max(maxX, g.bbox.xMin + g.bbox.xLen);
-      minY = Math.min(minY, g.bbox.yMin);
-      maxY = Math.max(maxY, g.bbox.yMin + g.bbox.yLen);
-      minZ = Math.min(minZ, g.bbox.zMin);
-      maxZ = Math.max(maxZ, g.bbox.zMin + g.bbox.zLen);
+      const hasBox = g.bbox.xLen > 0 || g.bbox.yLen > 0 || g.bbox.zLen > 0;
+      const gx0 = hasBox ? g.bbox.xMin : g.xform.x;
+      const gx1 = hasBox ? g.bbox.xMin + g.bbox.xLen : g.xform.x + (g.pod?.length ?? 1);
+      const gy0 = hasBox ? g.bbox.yMin : g.xform.y;
+      const gy1 = hasBox ? g.bbox.yMin + g.bbox.yLen : g.xform.y + 1;
+      const gz0 = hasBox ? g.bbox.zMin : g.xform.z;
+      const gz1 = hasBox ? g.bbox.zMin + g.bbox.zLen : g.xform.z + 1;
+      minX = Math.min(minX, gx0);
+      maxX = Math.max(maxX, gx1);
+      minY = Math.min(minY, gy0);
+      maxY = Math.max(maxY, gy1);
+      minZ = Math.min(minZ, gz0);
+      maxZ = Math.max(maxZ, gz1);
     }
     if (Number.isFinite(minX)) {
       computedBBox = {
         xMin: minX,
-        xLen: maxX - minX,
+        xLen: Math.max(0.1, maxX - minX),
         yMin: minY,
-        yLen: maxY - minY,
+        yLen: Math.max(0.1, maxY - minY),
         zMin: minZ,
-        zLen: maxZ - minZ,
+        zLen: Math.max(0.1, maxZ - minZ),
       };
     }
   }

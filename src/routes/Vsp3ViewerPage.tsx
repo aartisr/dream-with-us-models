@@ -1,133 +1,232 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
+  Camera,
   ChevronDown,
   ChevronUp,
   Eye,
   Grid3x3,
   Layers,
+  LineChart,
   RotateCcw,
   RotateCw,
+  SlidersHorizontal,
   Upload,
   X,
 } from 'lucide-react';
-import { InfoExplainer } from '../components/InfoExplainer';
-import { type CameraRequest, Vsp3ViewerCanvas } from '../components/Vsp3ViewerCanvas';
-import { aeroBundleQueryOptions, vsp3ModelQueryOptions } from '../queries/aeroQueries';
-import type { CameraPreset, DisplayMode, SelectedPartInfo } from '../three/vsp3Scene';
-import type { ParsedVsp3Model } from '../types/vsp3';
+import {
+  type CameraRequest,
+  Vsp3ViewerCanvas,
+  type Vsp3ViewerCanvasHandle,
+} from '../components/Vsp3ViewerCanvas';
+import { WhatIfDrawer } from '../components/WhatIfDrawer';
+import { useModelLibrary } from '../context/ModelLibraryContext';
+import { vsp3ModelQueryOptions } from '../queries/aeroQueries';
+import type {
+  CameraPreset,
+  CompareAlign,
+  DisplayMode,
+  SelectedPartInfo,
+} from '../three/vsp3Scene';
 import { formatMetric } from '../utils/aeroMath';
-import { parseVsp3Xml } from '../utils/vsp3Parser';
+import { CERTIFICATION_RULE_PACKS, evaluateRulePack } from '../utils/certificationRules';
+import {
+  applyWhatIfToModel,
+  DEFAULT_WHAT_IF_PARAMS,
+  downloadVsp3Xml,
+  isWhatIfModified,
+  mutateVsp3Xml,
+  type WhatIfParams,
+} from '../utils/vsp3Mutator';
 
 /**
- * Dedicated full-viewport 3D OpenVSP (.vsp3) inspection route.
- * Keeps center viewport 100% unobstructed with a minimal top-left title and collapsible bottom dock.
+ * Full-viewport 3D OpenVSP (.vsp3) inspection route with Ghost Diff overlay,
+ * Airport Gate / Certification cage, real per-part metrics, and PNG snapshot capture.
  */
 export function Vsp3ViewerPage() {
-  const { data: bundle } = useSuspenseQuery(aeroBundleQueryOptions());
+  const {
+    bundle,
+    uploadedModels,
+    allModelOptions,
+    rulePackId,
+    setRulePackId,
+    activeRulePack,
+    flightCondition,
+    openUpload,
+    getAnalyzedUpload,
+    resolveActiveId,
+    saveVariantFromXml,
+  } = useModelLibrary();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as {
     airframe?: string;
     variant?: 'lng' | 'clean';
   };
 
-  const airframeEntries = useMemo(
-    () =>
-      Object.entries(bundle.airframes).map(([id, record]) => ({
-        id,
-        label: record.name,
-      })),
-    [bundle]
-  );
-
-  const selectedId =
-    search.airframe && bundle.airframes[search.airframe]
-      ? search.airframe
-      : airframeEntries[0]?.id ?? '';
+  const selectedId = resolveActiveId(search.airframe);
+  const builtin = bundle.airframes[selectedId];
+  const uploaded = uploadedModels.find((u) => u.id === selectedId);
+  const uploadedAnalysis = uploaded ? getAnalyzedUpload(uploaded.id) : undefined;
+  const isUploaded = Boolean(uploaded && uploadedAnalysis);
   const variantView: 'lng' | 'clean' = search.variant === 'clean' ? 'clean' : 'lng';
 
-  const selectedAirframe = bundle.airframes[selectedId] ?? bundle.airframes[airframeEntries[0].id];
-  const activeVariant = variantView === 'lng' ? selectedAirframe.lng : selectedAirframe.clean;
-
-  const [customModel, setCustomModel] = useState<ParsedVsp3Model | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('shaded');
   const [hardwareDetail, setHardwareDetail] = useState<boolean>(true);
   const [explodeFactor, setExplodeFactor] = useState<number>(0);
   const [showGrid, setShowGrid] = useState<boolean>(true);
+  const [showGate, setShowGate] = useState<boolean>(false);
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [selectedPart, setSelectedPart] = useState<SelectedPartInfo | null>(null);
   const [cameraRequest, setCameraRequest] = useState<CameraRequest>({ preset: 'iso', seq: 0 });
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [compareTarget, setCompareTarget] = useState<string>('');
+  const [compareAlign, setCompareAlign] = useState<CompareAlign>('nose');
+  const [whatIfOpen, setWhatIfOpen] = useState<boolean>(false);
+  const [whatIfParams, setWhatIfParams] = useState<WhatIfParams>(DEFAULT_WHAT_IF_PARAMS);
+  const canvasRef = useRef<Vsp3ViewerCanvasHandle | null>(null);
 
-  const vspQuery = useQuery(vsp3ModelQueryOptions(activeVariant.prefix));
-  const activeModel = customModel ?? vspQuery.data ?? null;
+  const builtinPrefix =
+    !isUploaded && builtin ? (variantView === 'lng' ? builtin.lng.prefix : builtin.clean.prefix) : '';
+  const vspQuery = useQuery(vsp3ModelQueryOptions(builtinPrefix));
+  const rawXmlQuery = useQuery({
+    queryKey: ['vsp3-raw-xml', builtinPrefix],
+    enabled: Boolean(whatIfOpen && !isUploaded && builtinPrefix),
+    queryFn: async ({ signal }) => {
+      const fileName = builtinPrefix.endsWith('.vsp3') ? builtinPrefix : `${builtinPrefix}.vsp3`;
+      const res = await fetch(`/models/${encodeURIComponent(fileName)}`, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.text();
+    },
+    staleTime: Infinity,
+  });
 
-  const updateRouteSearch = useCallback(
-    (nextAirframe: string, nextVariant: 'lng' | 'clean') => {
-      setCustomModel(null);
-      setUploadError(null);
+  const baseModel = isUploaded ? uploaded!.parsed : vspQuery.data ?? null;
+  const activeModel = useMemo(
+    () => (baseModel && whatIfOpen ? applyWhatIfToModel(baseModel, whatIfParams) : baseModel),
+    [baseModel, whatIfOpen, whatIfParams]
+  );
+  const sourceRawXml = isUploaded ? uploaded!.rawXml : rawXmlQuery.data ?? null;
+
+  // Resolve compare Ghost Diff model (supports paired sibling "sibling" or any library model)
+  const compareBuiltinPrefix = useMemo(() => {
+    if (!compareTarget) return '';
+    if (compareTarget === 'sibling' && !isUploaded && builtin) {
+      return variantView === 'lng' ? builtin.clean.prefix : builtin.lng.prefix;
+    }
+    const cb = bundle.airframes[compareTarget];
+    if (cb) return cb.clean.prefix;
+    return '';
+  }, [compareTarget, isUploaded, builtin, variantView, bundle]);
+
+  const compareBuiltinQuery = useQuery(vsp3ModelQueryOptions(compareBuiltinPrefix));
+  const compareUploadedModel = uploadedModels.find((u) => u.id === compareTarget)?.parsed ?? null;
+  const compareModel = compareTarget
+    ? compareUploadedModel ?? compareBuiltinQuery.data ?? null
+    : null;
+
+  const activeVariantData = isUploaded
+    ? uploadedAnalysis!.variant
+    : variantView === 'lng'
+      ? builtin.lng
+      : builtin.clean;
+
+  const gateEval = useMemo(
+    () =>
+      activeModel
+        ? evaluateRulePack(activeRulePack, {
+            spanM: activeModel.bbox.yLen,
+            heightM: activeModel.bbox.zLen,
+            lengthM: activeModel.bbox.xLen,
+          })
+        : null,
+    [activeModel, activeRulePack]
+  );
+
+  const switchModel = useCallback(
+    (nextId: string, nextVariant?: 'lng' | 'clean') => {
       setSelectedPart(null);
+      setCompareTarget('');
+      setWhatIfParams(DEFAULT_WHAT_IF_PARAMS);
+      const targetIsBuiltin = Boolean(bundle.airframes[nextId]);
       void navigate({
         to: '/viewer',
-        search: { airframe: nextAirframe, variant: nextVariant },
+        search: {
+          airframe: nextId,
+          variant: targetIsBuiltin ? nextVariant ?? variantView : undefined,
+        },
         replace: true,
       });
     },
-    [navigate]
+    [bundle.airframes, navigate, variantView]
   );
 
   const triggerCamera = useCallback((preset: CameraPreset) => {
     setCameraRequest((prev) => ({ preset, seq: prev.seq + 1 }));
   }, []);
 
-  const handleFileSelected = async (file: File | null) => {
-    if (!file) return;
-    setUploadError(null);
-    try {
-      const text = await file.text();
-      const parsed = parseVsp3Xml(text, file.name);
-      setCustomModel(parsed);
-      setSelectedPart(null);
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Unable to parse .vsp3 XML file.');
-    }
-  };
+  const handleSnapshot = useCallback(() => {
+    const dataUrl = canvasRef.current?.capturePng();
+    if (!dataUrl) return;
+    const slug = (activeModel?.fileName ?? 'openvsp').replace(/\.vsp3$/i, '');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${slug}_3d.png`;
+    a.click();
+  }, [activeModel]);
 
-  // Match clicked 3D Geom component name to CompGeom & ParasiteBuildUp data from aero_bundle.json
+  const handleSaveWhatIfVariant = useCallback(() => {
+    if (!sourceRawXml || !baseModel || !isWhatIfModified(whatIfParams)) return;
+    const mutatedXml = mutateVsp3Xml(sourceRawXml, whatIfParams);
+    const baseName = isUploaded ? uploaded!.name : `${builtin.name} (${variantView.toUpperCase()})`;
+    const variantName = `${baseName} Mod`;
+    const variantFile = `${(baseModel.fileName || 'model').replace(/\.vsp3$/i, '')}_mod.vsp3`;
+    const newId = saveVariantFromXml(variantName, variantFile, mutatedXml);
+    setWhatIfParams(DEFAULT_WHAT_IF_PARAMS);
+    setWhatIfOpen(false);
+    void navigate({ to: '/viewer', search: { airframe: newId }, replace: true });
+  }, [sourceRawXml, baseModel, whatIfParams, isUploaded, uploaded, builtin, variantView, saveVariantFromXml, navigate]);
+
+  const handleDownloadWhatIfXml = useCallback(() => {
+    if (!sourceRawXml || !baseModel) return;
+    const mutatedXml = mutateVsp3Xml(sourceRawXml, whatIfParams);
+    const baseSlug = (baseModel.fileName || 'model').replace(/\.vsp3$/i, '');
+    downloadVsp3Xml(mutatedXml, isWhatIfModified(whatIfParams) ? `${baseSlug}_modified.vsp3` : `${baseSlug}.vsp3`);
+  }, [sourceRawXml, baseModel, whatIfParams]);
+
   const selectedPartMetrics = useMemo(() => {
-    if (!selectedPart || customModel) return null;
-    const compGeom = activeVariant.comp_geom.components.find(
-      (c) => c.name === selectedPart.name
-    );
-    const parasite = activeVariant.parasite_drag.components.find(
-      (c) => c.name === selectedPart.name
-    );
+    if (!selectedPart) return null;
+    const compGeom = activeVariantData.comp_geom.components.find((c) => c.name === selectedPart.name);
+    const parasite = activeVariantData.parasite_drag.components.find((c) => c.name === selectedPart.name);
     return { compGeom, parasite };
-  }, [selectedPart, customModel, activeVariant]);
+  }, [selectedPart, activeVariantData]);
 
   const hasCryoTank = useMemo(
     () => activeModel?.geoms.some((g) => g.role === 'cryo_tank') ?? false,
     [activeModel]
   );
 
+  const displayName = isUploaded ? uploaded!.name : builtin.name;
+  const displayFile = activeModel ? activeModel.fileName : `${builtinPrefix}.vsp3`;
+
+  const compareDeltaLabel = useMemo(() => {
+    if (!activeModel || !compareModel) return null;
+    const dSpan = activeModel.bbox.yLen - compareModel.bbox.yLen;
+    const dLen = activeModel.bbox.xLen - compareModel.bbox.xLen;
+    const dH = activeModel.bbox.zLen - compareModel.bbox.zLen;
+    const fmt = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}`;
+    return `ΔL ${fmt(dLen)} m · ΔSpan ${fmt(dSpan)} m · ΔH ${fmt(dH)} m vs ghost`;
+  }, [activeModel, compareModel]);
+
   return (
-    <div
-      className="relative flex w-full flex-col bg-[#eef2f7] lg:block lg:h-[calc(100dvh-4rem)] lg:min-h-[480px] lg:overflow-hidden"
-      onDragOver={(e) => {
-        e.preventDefault();
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        const file = e.dataTransfer.files?.[0] ?? null;
-        void handleFileSelected(file);
-      }}
-    >
-      <div className="relative h-[min(52dvh,420px)] min-h-64 w-full shrink-0 lg:absolute lg:inset-0 lg:h-full">
+    <div className="relative flex w-full flex-col bg-[#eef2f7] lg:block lg:h-[calc(100dvh-3.5rem)] lg:min-h-[480px] lg:overflow-hidden">
+      <div className="relative h-[min(56dvh,460px)] min-h-64 w-full shrink-0 lg:absolute lg:inset-0 lg:h-full">
         <Vsp3ViewerCanvas
+          ref={canvasRef}
           model={activeModel}
+          compareModel={compareModel}
+          compareAlign={compareAlign}
+          gateRulePack={showGate ? activeRulePack : null}
           displayMode={displayMode}
           hardwareDetail={hardwareDetail}
           explodeFactor={explodeFactor}
@@ -137,78 +236,93 @@ export function Vsp3ViewerPage() {
           onSelectPart={setSelectedPart}
         />
 
-        {/* Top-Left Minimal Model Telemetry Readout (pointer-events-none, no card clutter) */}
-        <div className="pointer-events-none absolute left-4 right-4 top-4 z-10 max-w-md space-y-1 lg:left-6 lg:right-auto">
-          <div className="break-all font-mono text-[11px] font-medium text-slate-600 sm:text-xs">
-            {activeModel ? activeModel.fileName : `${activeVariant.prefix}.vsp3`}
+        {/* Minimal Top-Left Readout (zero backdrop blur over WebGL) */}
+        <div className="pointer-events-none absolute left-4 right-4 top-4 z-10 max-w-lg space-y-0.5 lg:left-6 lg:right-auto">
+          <div className="truncate font-mono text-[11px] font-medium text-slate-600">
+            {displayFile}
+            {isUploaded ? ' · uploaded' : ''}
           </div>
           <h1 className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
-            {customModel ? customModel.vehicleName : selectedAirframe.name}
+            {displayName}
           </h1>
           {activeModel && (
-            <div className="flex flex-wrap gap-x-1 font-mono text-[11px] tabular-nums text-slate-600 sm:text-xs">
+            <div className="flex flex-wrap gap-x-1 font-mono text-[11px] tabular-nums text-slate-600">
               L {formatMetric(activeModel.bbox.xLen, 2)} m
-              <span className="mx-1.5 text-slate-400">×</span>
+              <span className="mx-1 text-slate-400">×</span>
               Span {formatMetric(activeModel.bbox.yLen, 2)} m
-              <span className="mx-1.5 text-slate-400">×</span>
+              <span className="mx-1 text-slate-400">×</span>
               H {formatMetric(activeModel.bbox.zLen, 2)} m
-              <span className="mx-1.5 text-slate-400">·</span>
-              {activeModel.geoms.length} Geoms
+              <span className="mx-1 text-slate-400">·</span>
+              {activeModel.geoms.length} geoms
+            </div>
+          )}
+          {showGate && gateEval && (
+            <div
+              className={`font-mono text-[11px] font-medium ${
+                gateEval.allPass ? 'text-emerald-700' : 'text-red-700'
+              }`}
+            >
+              {activeRulePack.label}: {gateEval.allPass ? 'PASS' : 'EXCEEDS LIMIT'}
+            </div>
+          )}
+          {compareDeltaLabel && (
+            <div className="font-mono text-[11px] font-medium text-blue-700">
+              {compareDeltaLabel}
             </div>
           )}
         </div>
 
-        {/* Loading / Error State Overlay (never a blank void) */}
-        {!customModel && vspQuery.isPending && (
+        {!isUploaded && vspQuery.isPending && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#eef2f7]/80">
             <div className="rounded-lg border border-slate-200 bg-white px-5 py-3 text-xs font-medium text-slate-700 shadow-sm">
-              Loading {activeVariant.prefix}.vsp3 geometry...
+              Loading {builtinPrefix}.vsp3...
             </div>
           </div>
         )}
 
-        {((!customModel && vspQuery.isError) || uploadError) && (
-          <div className="absolute left-4 right-4 top-24 z-30 max-w-md space-y-2 rounded-lg border border-red-200 bg-white p-4 shadow-md lg:left-6 lg:right-auto lg:top-20">
+        {!isUploaded && vspQuery.isError && (
+          <div className="absolute left-4 right-4 top-24 z-30 max-w-md space-y-2 rounded-lg border border-red-200 bg-white p-4 shadow-md lg:left-6">
             <div className="text-xs font-semibold text-red-700">Failed to load .vsp3 model</div>
             <p className="text-xs text-slate-600">
-              {uploadError ??
-                (vspQuery.error instanceof Error ? vspQuery.error.message : 'Unknown XML error')}
+              {vspQuery.error instanceof Error ? vspQuery.error.message : 'Unable to fetch model file.'}
             </p>
-            <div className="flex items-center gap-2">
-              {!customModel && vspQuery.isError && (
-                <button
-                  type="button"
-                  onClick={() => void vspQuery.refetch()}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-                >
-                  Retry Fetch
-                </button>
-              )}
-              {uploadError && (
-                <button
-                  type="button"
-                  onClick={() => setUploadError(null)}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Dismiss
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => void vspQuery.refetch()}
+              className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+            >
+              Retry
+            </button>
           </div>
         )}
 
+        {baseModel && activeModel && (
+          <WhatIfDrawer
+            open={whatIfOpen}
+            onClose={() => setWhatIfOpen(false)}
+            baseModel={baseModel}
+            workingModel={activeModel}
+            params={whatIfParams}
+            onChangeParams={setWhatIfParams}
+            flightCondition={flightCondition}
+            rulePack={activeRulePack}
+            onSaveVariant={handleSaveWhatIfVariant}
+            onDownloadXml={handleDownloadWhatIfXml}
+            canExportXml={Boolean(sourceRawXml)}
+          />
+        )}
       </div>
 
-      {/* Controls flow below the viewport on phones and overlay it on larger screens. */}
+      {/* Bottom Dock */}
       <div className="relative z-20 flex flex-col items-center gap-2 px-3 py-3 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-4 lg:px-4 lg:py-0">
         {selectedPart && (
-          <div className="pointer-events-auto flex w-full max-w-5xl flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md sm:gap-4 sm:px-4">
+          <div className="pointer-events-auto flex w-full max-w-5xl flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs shadow-md">
             <div className="flex items-center gap-2">
-              <span className="break-all font-mono font-semibold text-slate-900">{selectedPart.name}</span>
-              <span className="text-slate-400">·</span>
+              <span className="font-mono font-semibold text-slate-900 break-all">{selectedPart.name}</span>
+              <span className="text-slate-300">·</span>
               <span className="text-slate-600">
                 {selectedPart.typeName}
-                {selectedPart.symPlanarXZ ? ' (XZ Symmetric)' : ''}
+                {selectedPart.symPlanarXZ ? ' (XZ sym)' : ''}
               </span>
             </div>
 
@@ -219,131 +333,118 @@ export function Vsp3ViewerPage() {
 
             {selectedPartMetrics?.compGeom && (
               <div className="flex items-center gap-2 font-mono tabular-nums text-blue-700">
-                <InfoExplainer
-                  metricId="compgeom_wet_area"
-                  label={`Swet ${formatMetric(selectedPartMetrics.compGeom.wet_area_m2, 1)} m²`}
-                  airframeId={selectedId}
-                  compact
-                />
+                <span>Swet {formatMetric(selectedPartMetrics.compGeom.wet_area_m2, 1)} m²</span>
                 <span className="text-slate-300">|</span>
-                <InfoExplainer
-                  metricId="compgeom_wet_vol"
-                  label={`Vol ${formatMetric(selectedPartMetrics.compGeom.wet_vol_m3, 1)} m³`}
-                  airframeId={selectedId}
-                  compact
-                />
+                <span>Vol {formatMetric(selectedPartMetrics.compGeom.wet_vol_m3, 1)} m³</span>
               </div>
             )}
 
             {selectedPartMetrics?.parasite && (
-              <div className="flex items-center gap-1 font-mono tabular-nums text-slate-700">
-                <InfoExplainer
-                  metricId="cd0_form"
-                  label={`CD0 ${selectedPartMetrics.parasite.cd0.toFixed(5)} (${selectedPartMetrics.parasite.pct_total.toFixed(1)}%)`}
-                  airframeId={selectedId}
-                  align="right"
-                  compact
-                />
+              <div className="font-mono tabular-nums text-slate-700">
+                CD0 {selectedPartMetrics.parasite.cd0.toFixed(5)} ({selectedPartMetrics.parasite.pct_total.toFixed(1)}%)
               </div>
             )}
+
+            {isUploaded && <span className="text-[11px] text-slate-400">estimated</span>}
 
             <button
               type="button"
               onClick={() => setSelectedPart(null)}
               aria-label="Clear selected component"
-              className="ml-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="ml-auto rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        <div className="pointer-events-auto w-full max-w-5xl rounded-lg border border-slate-200 bg-white shadow-lg">
-          {/* Dock Header / Collapse Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
+        <div className="pointer-events-auto w-full max-w-5xl rounded-xl border border-slate-200 bg-white shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {/* Airframe selector */}
-              <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-0.5">
-                {airframeEntries.map((item) => {
-                  const active = !customModel && item.id === selectedId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => updateRouteSearch(item.id, variantView)}
-                      className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        active
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <select
+                aria-label="Select model"
+                value={selectedId}
+                onChange={(e) => switchModel(e.target.value)}
+                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-900 max-w-[200px]"
+              >
+                {allModelOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                    {item.origin === 'uploaded' ? ' (.vsp3)' : ''}
+                  </option>
+                ))}
+              </select>
 
-              {/* Clean vs LNG Variant */}
-              <div className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => updateRouteSearch(selectedId, 'lng')}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    !customModel && variantView === 'lng'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  PCSSII-LNG
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateRouteSearch(selectedId, 'clean')}
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    !customModel && variantView === 'clean'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Clean
-                </button>
-              </div>
+              {!isUploaded && (
+                <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => switchModel(selectedId, 'lng')}
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                      variantView === 'lng' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    LNG
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchModel(selectedId, 'clean')}
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                      variantView === 'clean' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Clean
+                  </button>
+                </div>
+              )}
+
+              <Link
+                to="/"
+                search={{ airframe: selectedId }}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+              >
+                <LineChart className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                Analyze
+              </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".vsp3,.xml"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  void handleFileSelected(file);
-                  e.target.value = '';
-                }}
-              />
-              <InfoExplainer
-                metricId="vsp3_cad"
-                label="What am I seeing?"
-                airframeId={selectedId}
-                align="right"
-                compact
-                className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0 mr-1"
-              />
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                onClick={() => setWhatIfOpen((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                  whatIfOpen
+                    ? 'border-blue-300 bg-blue-50 text-blue-700'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">What-If</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSnapshot}
+                title="Download 3D PNG snapshot"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+              >
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">PNG</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={openUpload}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Load .vsp3
+                Upload
               </button>
 
               <button
                 type="button"
                 onClick={() => setDockCollapsed((c) => !c)}
                 aria-expanded={!dockCollapsed}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap"
               >
                 {dockCollapsed ? (
                   <>
@@ -361,165 +462,223 @@ export function Vsp3ViewerPage() {
           </div>
 
           {!dockCollapsed && (
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 px-3 py-2.5">
-              {/* Camera Views */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-medium text-slate-500 mr-1">View</span>
-                {(
-                  [
-                    ['iso', 'Iso'],
-                    ['top', 'Top'],
-                    ['side', 'Side'],
-                    ['front', 'Nose'],
-                  ] as const
-                ).map(([preset, label]) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => triggerCamera(preset)}
-                    className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    {label}
-                  </button>
-                ))}
-                {hasCryoTank && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (displayMode === 'shaded') setDisplayMode('cutaway');
-                      triggerCamera('cryo');
-                    }}
-                    className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    Cryo Tank
-                  </button>
-                )}
-              </div>
-
-              {/* Display Mode */}
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-0.5">
+            <div className="space-y-2 border-t border-slate-100 px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1">
                   {(
                     [
-                      ['shaded', 'Shaded', Eye],
-                      ['cutaway', 'Cutaway', Layers],
-                      ['wireframe', 'Wireframe', Grid3x3],
+                      ['iso', 'Iso'],
+                      ['top', 'Top'],
+                      ['side', 'Side'],
+                      ['front', 'Nose'],
                     ] as const
-                  ).map(([modeKey, label, Icon]) => (
+                  ).map(([preset, label]) => (
                     <button
-                      key={modeKey}
+                      key={preset}
                       type="button"
-                      onClick={() => setDisplayMode(modeKey)}
-                      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        displayMode === modeKey
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
+                      onClick={() => triggerCamera(preset)}
+                      className="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
                     >
-                      <Icon className="h-3 w-3" aria-hidden="true" />
                       {label}
                     </button>
                   ))}
+                  {hasCryoTank && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (displayMode === 'shaded') setDisplayMode('cutaway');
+                        triggerCamera('cryo');
+                      }}
+                      className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition-colors"
+                    >
+                      Cryo
+                    </button>
+                  )}
                 </div>
 
-                {/* Hardware Detail vs Raw CAD Pods */}
-                <div
-                  className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5"
-                  role="group"
-                  aria-label="Geometry detail"
-                >
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+                    {(
+                      [
+                        ['shaded', 'Shaded', Eye],
+                        ['cutaway', 'Cutaway', Layers],
+                        ['wireframe', 'Wireframe', Grid3x3],
+                      ] as const
+                    ).map(([modeKey, label, Icon]) => (
+                      <button
+                        key={modeKey}
+                        type="button"
+                        onClick={() => setDisplayMode(modeKey)}
+                        className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                          displayMode === modeKey ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                        }`}
+                      >
+                        <Icon className="h-3 w-3" aria-hidden="true" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHardwareDetail(true);
+                        if (displayMode === 'wireframe') setDisplayMode('shaded');
+                      }}
+                      className={`rounded px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                        hardwareDetail && displayMode !== 'wireframe' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                      }`}
+                    >
+                      Hardware
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHardwareDetail(false);
+                        if (displayMode === 'wireframe') setDisplayMode('shaded');
+                      }}
+                      className={`rounded px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                        !hardwareDetail && displayMode !== 'wireframe' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                      }`}
+                    >
+                      Raw CAD
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                    <span className="font-medium">Explode</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={explodeFactor}
+                      onChange={(e) => setExplodeFactor(Number(e.target.value))}
+                      className="h-1.5 w-16 cursor-pointer accent-blue-600"
+                    />
+                  </label>
                   <button
                     type="button"
-                    onClick={() => {
-                      setHardwareDetail(true);
-                      if (displayMode === 'wireframe') setDisplayMode('shaded');
-                    }}
-                    title="Overlay open-inlet turbofans, pylons, cockpit glass, and cryo tank internals onto exact .vsp3 geometry"
-                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      hardwareDetail && displayMode !== 'wireframe'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                    onClick={() => setShowGrid((g) => !g)}
+                    className={`rounded border px-2 py-1 text-xs font-medium transition-colors ${
+                      showGrid ? 'border-slate-300 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-600'
                     }`}
                   >
-                    Hardware
+                    Grid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoRotate((r) => !r)}
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition-colors ${
+                      autoRotate ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    <RotateCw className="h-3 w-3" aria-hidden="true" />
+                    Orbit
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setHardwareDetail(false);
-                      if (displayMode === 'wireframe') setDisplayMode('shaded');
+                      setExplodeFactor(0);
+                      setDisplayMode('shaded');
+                      setHardwareDetail(true);
+                      setAutoRotate(false);
+                      setSelectedPart(null);
+                      setCompareTarget('');
+                      setShowGate(false);
+                      triggerCamera('iso');
                     }}
-                    title="Render strictly unmodified OpenVSP .vsp3 Sears-Haack pods and bare fuselage surfaces"
-                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      !hardwareDetail && displayMode !== 'wireframe'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                    aria-label="Reset view"
+                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                   >
-                    Raw CAD
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    Reset
                   </button>
                 </div>
               </div>
 
-              {/* Explode + Utilities */}
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-xs text-slate-600">
-                  <span className="font-medium whitespace-nowrap">Explode</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={explodeFactor}
-                    onChange={(e) => setExplodeFactor(Number(e.target.value))}
-                    className="h-1.5 w-24 cursor-pointer accent-blue-600"
-                  />
-                  <span className="w-8 text-right font-mono text-[11px] tabular-nums text-slate-700">
-                    {Math.round(explodeFactor * 100)}%
-                  </span>
-                </label>
+              {/* Phase 2 Spatial Overlays Row: Airport Gate Cage + Ghost Diff */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowGate((g) => !g)}
+                    className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      showGate
+                        ? gateEval?.allPass
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                          : 'border-red-300 bg-red-50 text-red-700'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    Gate Cage: {showGate ? activeRulePack.shortLabel : 'Off'}
+                  </button>
+                  <select
+                    aria-label="Certification rule pack"
+                    value={rulePackId}
+                    onChange={(e) => {
+                      setRulePackId(e.target.value);
+                      if (!showGate) setShowGate(true);
+                    }}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"
+                  >
+                    {CERTIFICATION_RULE_PACKS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label} (≤ {p.maxSpanM} m)
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowGrid((g) => !g)}
-                  className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    showGrid
-                      ? 'border-slate-300 bg-slate-100 text-slate-900'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  Grid
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAutoRotate((r) => !r)}
-                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    autoRotate
-                      ? 'border-blue-300 bg-blue-50 text-blue-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <RotateCw className="h-3 w-3" aria-hidden="true" />
-                  Orbit
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExplodeFactor(0);
-                    setDisplayMode('shaded');
-                    setHardwareDetail(true);
-                    setAutoRotate(false);
-                    setSelectedPart(null);
-                    triggerCamera('iso');
-                  }}
-                  title="Reset view and assembly"
-                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  Reset
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-slate-600">
+                    <span className="font-medium">Ghost Diff</span>
+                    <select
+                      value={compareTarget}
+                      onChange={(e) => setCompareTarget(e.target.value)}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-800 max-w-[190px]"
+                    >
+                      <option value="">Off</option>
+                      {!isUploaded && (
+                        <option value="sibling">
+                          {variantView === 'lng' ? 'Clean Baseline' : 'LNG Concept'}
+                        </option>
+                      )}
+                      {allModelOptions
+                        .filter((m) => m.id !== selectedId)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  {compareTarget && (
+                    <div className="flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setCompareAlign('nose')}
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                          compareAlign === 'nose' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                        }`}
+                      >
+                        Nose
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCompareAlign('center')}
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                          compareAlign === 'center' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                        }`}
+                      >
+                        Center
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
