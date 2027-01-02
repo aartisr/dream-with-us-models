@@ -1,5 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import { Upload } from 'lucide-react';
+import { useUnits } from '../context/UnitContext';
 
 interface HeaderBarProps {
   activeAirframe?: string;
@@ -11,6 +12,7 @@ interface HeaderBarProps {
  * Zone 1: single-line wordmark · Zone 2: 3 concise links · Zone 3: 1 primary Upload CTA.
  */
 export function HeaderBar({ activeAirframe, onOpenUpload }: HeaderBarProps) {
+  const { units, toggleUnits } = useUnits();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isViewer = pathname === '/viewer';
   const isGuide = pathname === '/guide';
@@ -63,15 +65,28 @@ export function HeaderBar({ activeAirframe, onOpenUpload }: HeaderBarProps) {
           </Link>
         </nav>
 
-        <button
-          type="button"
-          onClick={onOpenUpload}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 sm:px-4"
-        >
-          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="sm:hidden">Upload</span>
-          <span className="hidden sm:inline">Upload .vsp3</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleUnits}
+            title="Switch display units between SI (metric) and Imperial (ft / lb / ktas / nm)"
+            className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-[11px] font-medium text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap"
+          >
+            <span className={units === 'si' ? 'font-semibold text-blue-700' : 'text-slate-400'}>SI</span>
+            <span className="mx-1 text-slate-300">|</span>
+            <span className={units === 'imperial' ? 'font-semibold text-blue-700' : 'text-slate-400'}>IMP</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenUpload}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 sm:px-4"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="sm:hidden">Upload</span>
+            <span className="hidden sm:inline">Upload .vsp3</span>
+          </button>
+        </div>
       </div>
     </header>
   );

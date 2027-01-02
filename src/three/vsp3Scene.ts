@@ -24,6 +24,31 @@ export type CameraPreset = 'iso' | 'top' | 'side' | 'front' | 'cryo';
 export type DisplayMode = 'shaded' | 'cutaway' | 'wireframe';
 export type CompareAlign = 'nose' | 'center';
 export type CompareMode = 'ghost' | 'clip';
+export type ColorMode = 'role' | 'drag_share' | 'form_factor' | 'spanwise_cl';
+
+export interface PartColorMetric {
+  dragSharePct: number;
+  formFactor: number;
+}
+
+export interface SpanwiseClSample {
+  eta: number;
+  clLocal: number;
+}
+
+function heatmapColor(tRaw: number): THREE.Color {
+  const t = Math.max(0, Math.min(1, tRaw));
+  // Crisp scientific ramp: cool blue -> teal -> amber -> crimson
+  const c = new THREE.Color();
+  if (t < 0.35) {
+    c.lerpColors(new THREE.Color(0x2563eb), new THREE.Color(0x0d9488), t / 0.35);
+  } else if (t < 0.7) {
+    c.lerpColors(new THREE.Color(0x0d9488), new THREE.Color(0xf59e0b), (t - 0.35) / 0.35);
+  } else {
+    c.lerpColors(new THREE.Color(0xf59e0b), new THREE.Color(0xdc2626), (t - 0.7) / 0.3);
+  }
+  return c;
+}
 
 export interface SelectedPartInfo {
   id: string;
@@ -158,6 +183,9 @@ export class Vsp3ViewportEngine {
   private explodeTarget = 0;
   private explodeCurrent = 0;
   private autoRotate = false;
+  private colorMode: ColorMode = 'role';
+  private partColorMetrics: Record<string, PartColorMetric> = {};
+  private spanwiseSamples: SpanwiseClSample[] = [];
 
   private desiredCamPos: THREE.Vector3 | null = null;
   private desiredTarget: THREE.Vector3 | null = null;
@@ -420,14 +448,76 @@ export class Vsp3ViewportEngine {
     const hasFairing = this.parts.some((p) => p.node.role === 'fairing');
     const useHardware = this.hardwareDetail && this.displayMode !== 'wireframe';
 
+    const dragVals = Object.values(this.partColorMetrics).map((m) => m.dragSharePct);
+    const maxDrag = Math.max(1, ...dragVals);
+    const ffVals = Object.values(this.partColorMetrics).map((m) => m.formFactor);
+    const minFf = ffVals.length > 0 ? Math.min(1.0, ...ffVals) : 1.0;
+    const maxFf = ffVals.length > 0 ? Math.max(minFf + 0.05, ...ffVals) : 1.4;
+    const clVals = this.spanwiseSamples.map((s) => s.clLocal);
+    const minCl = clVals.length > 0 ? Math.min(...clVals) : 0;
+    const maxCl = clVals.length > 0 ? Math.max(minCl + 0.05, ...clVals) : 1;
+
+    const sampleClAtEta = (etaAbs: number) => {
+      if (this.spanwiseSamples.length === 0) return minCl;
+      const clamped = Math.max(0, Math.min(1, etaAbs));
+      for (let i = 0; i < this.spanwiseSamples.length - 1; i += 1) {
+        const a = this.spanwiseSamples[i];
+        const b = this.spanwiseSamples[i + 1];
+        if (clamped <= b.eta || i === this.spanwiseSamples.length - 2) {
+          const u = b.eta > a.eta ? (clamped - a.eta) / (b.eta - a.eta) : 0;
+          return a.clLocal + (b.clLocal - a.clLocal) * Math.max(0, Math.min(1, u));
+        }
+      }
+      return this.spanwiseSamples[this.spanwiseSamples.length - 1].clLocal;
+    };
+
     for (const part of this.parts) {
-      const { role } = part.node;
+      const { role, name } = part.node;
       const base = part.baseMaterialProps;
       const replaceCadWithHardware =
         useHardware && role === 'nacelle' && part.hardwareMeshes.length > 0;
 
+      const metric = this.partColorMetrics[name];
+      let overrideColor: THREE.Color | null = null;
+      if (this.displayMode !== 'wireframe') {
+        if (this.colorMode === 'drag_share' && metric) {
+          overrideColor = heatmapColor(metric.dragSharePct / maxDrag);
+        } else if (this.colorMode === 'form_factor' && metric) {
+          overrideColor = heatmapColor((metric.formFactor - minFf) / (maxFf - minFf));
+        }
+      }
+      const useWingVertexHeat =
+        this.displayMode !== 'wireframe' &&
+        this.colorMode === 'spanwise_cl' &&
+        role === 'wing' &&
+        this.spanwiseSamples.length > 1;
+
       for (const mesh of part.cadMeshes) {
         const mat = mesh.material as THREE.MeshPhysicalMaterial;
+        if (useWingVertexHeat) {
+          const geom = mesh.geometry as THREE.BufferGeometry;
+          const pos = geom.getAttribute('position') as THREE.BufferAttribute;
+          let maxAbsY = 0.1;
+          for (let i = 0; i < pos.count; i += 1) {
+            const ay = Math.abs(pos.getY(i));
+            if (ay > maxAbsY) maxAbsY = ay;
+          }
+          const colors = new Float32Array(pos.count * 3);
+          for (let i = 0; i < pos.count; i += 1) {
+            const eta = Math.abs(pos.getY(i)) / maxAbsY;
+            const cl = sampleClAtEta(eta);
+            const c = heatmapColor((cl - minCl) / Math.max(0.05, maxCl - minCl));
+            colors[i * 3] = c.r;
+            colors[i * 3 + 1] = c.g;
+            colors[i * 3 + 2] = c.b;
+          }
+          geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+          mat.vertexColors = true;
+          mat.color.setHex(0xffffff);
+        } else {
+          mat.vertexColors = false;
+        }
+
         if (this.displayMode === 'wireframe') {
           mat.color.setHex(0xf8fafc);
           mat.transparent = true;
@@ -441,7 +531,10 @@ export class Vsp3ViewportEngine {
           const isOuterShell =
             role === 'fairing' || (role === 'fuselage' && hasCryoTank && !hasFairing);
           const isCryoShell = role === 'cryo_tank' && useHardware;
-          mat.color.setHex(base.color);
+          if (!useWingVertexHeat) {
+            if (overrideColor) mat.color.copy(overrideColor);
+            else mat.color.setHex(base.color);
+          }
           mat.transparent = isOuterShell || isCryoShell;
           mat.opacity =
             role === 'fairing'
@@ -456,7 +549,10 @@ export class Vsp3ViewportEngine {
           mesh.visible = true;
         } else {
           const isCryoShell = role === 'cryo_tank' && useHardware;
-          mat.color.setHex(base.color);
+          if (!useWingVertexHeat) {
+            if (overrideColor) mat.color.copy(overrideColor);
+            else mat.color.setHex(base.color);
+          }
           mat.transparent = base.transparent || isCryoShell;
           mat.opacity = isCryoShell ? 0.46 : base.opacity;
           mat.depthWrite = !isCryoShell;
@@ -471,7 +567,8 @@ export class Vsp3ViewportEngine {
         const meta = mesh.userData.hwMeta as PartMeshMeta | undefined;
         mesh.visible = useHardware;
         if (useHardware && meta) {
-          mat.color.setHex(meta.color);
+          if (overrideColor && role === 'nacelle') mat.color.copy(overrideColor);
+          else mat.color.setHex(meta.color);
           const isCutawayFade =
             this.displayMode === 'cutaway' &&
             hasCryoTank &&
@@ -1062,6 +1159,18 @@ export class Vsp3ViewportEngine {
     this.autoRotate = enabled;
     this.controls.autoRotate = enabled;
     this.controls.autoRotateSpeed = 1.2;
+    this.requestRender();
+  }
+
+  public setColorMode(
+    mode: ColorMode,
+    partMetrics: Record<string, PartColorMetric>,
+    spanwiseSamples: SpanwiseClSample[]
+  ) {
+    this.colorMode = mode;
+    this.partColorMetrics = partMetrics;
+    this.spanwiseSamples = spanwiseSamples;
+    this.applyDisplayModeMaterials();
     this.requestRender();
   }
 

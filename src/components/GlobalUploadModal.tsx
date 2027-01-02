@@ -87,7 +87,7 @@ export function GlobalUploadModal() {
         parts.push(`attached ${result.sidecarsAttached.length} solver file${result.sidecarsAttached.length > 1 ? 's' : ''}`);
       }
       setSuccessMsg(`${parts.join(' · ')}.`);
-      if (allErrors.length === 0 && targetId) {
+      if (allErrors.length === 0 && targetId && result.addedIds.length === 1 && importedWsCount === 0) {
         closeUpload();
         void navigate({ to: '/', search: { airframe: targetId } });
       }
@@ -183,9 +183,23 @@ export function GlobalUploadModal() {
           </div>
 
           {successMsg && (
-            <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-              <span>{successMsg}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                <span>{successMsg}</span>
+              </div>
+              {uploadedModels.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeUpload();
+                    void navigate({ to: '/', search: { airframe: uploadedModels[0].id } });
+                  }}
+                  className="rounded border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
+                >
+                  Open Explorer
+                </button>
+              )}
             </div>
           )}
 

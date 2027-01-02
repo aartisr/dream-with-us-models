@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
+import { CgEnvelopeChart } from './CgEnvelopeChart';
+import { useUnits } from '../context/UnitContext';
 import type { ParsedVsp3Model } from '../types/vsp3';
+import { buildCgEnvelope } from '../utils/cgEnvelope';
 import {
   type AircraftClassPresetId,
   analyzeStability,
   MASS_PRESETS,
 } from '../utils/stabilityAnalyzer';
+import { estimateTrimDrag } from '../utils/trimDrag';
+import { convMassKg, fmtLength } from '../utils/units';
 
 interface StabilityPanelProps {
   model: ParsedVsp3Model;
@@ -16,6 +21,12 @@ function fmtMass(kg: number): string {
 }
 
 export function StabilityPanel({ model }: StabilityPanelProps) {
+  const { units } = useUnits();
+  const fmtMass = (kg: number) => {
+    const val = convMassKg(kg, units);
+    if (units === 'imperial') return val >= 1000 ? `${(val / 1000).toFixed(1)} klb` : `${val.toFixed(0)} lb`;
+    return val >= 1000 ? `${(val / 1000).toFixed(1)} t` : `${val.toFixed(0)} kg`;
+  };
   const defaultPreset: AircraftClassPresetId =
     model.bbox.xLen < 12 ? 'uav-glider' : model.bbox.xLen < 35 ? 'regional-turboprop' : model.bbox.xLen < 45 ? 'narrowbody' : 'widebody-freighter';
 
@@ -48,6 +59,26 @@ export function StabilityPanel({ model }: StabilityPanelProps) {
       }),
     [model, preset, fuelFillPct, payloadTonnes, payloadLocPct]
   );
+
+  const [cm0, setCm0] = useState(-0.08);
+  const trimDrag = useMemo(
+    () =>
+      estimateTrimDrag({
+        hasHstab: result.tails.hasHstab,
+        sHM2: result.tails.sHM2,
+        lHM: result.tails.lHM,
+        vh: result.tails.vh,
+        sWM2: result.wing?.areaM2 ?? 0,
+        macM: result.wing?.macM ?? 1,
+        xAcM: result.wing?.xAcM ?? 0,
+        xCgM: result.loadedCgM,
+        cruiseCl: 0.48,
+        cm0,
+      }),
+    [result, cm0]
+  );
+
+  const cgEnvelope = useMemo(() => buildCgEnvelope(result), [result]);
 
   const statusTone =
     result.stabilityStatus === 'healthy'
@@ -234,7 +265,32 @@ export function StabilityPanel({ model }: StabilityPanelProps) {
             />
           </label>
         </div>
+        {/* Trim Drag Readout */}
+        {trimDrag.hasTail && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/80 text-xs">
+            <div>
+              <span className="font-semibold text-slate-900">Cruise Trim Drag: </span>
+              <span className="font-mono text-blue-700">{trimDrag.cdiTrimCounts.toFixed(1)} cts</span>
+              <span className="text-slate-500"> · {trimDrag.summary}</span>
+            </div>
+            <label className="flex items-center gap-2 text-[11px] text-slate-600">
+              <span>Cm₀</span>
+              <input
+                type="number"
+                step="0.01"
+                min="-0.25"
+                max="0.1"
+                value={cm0}
+                onChange={(e) => setCm0(Number(e.target.value) || -0.08)}
+                className="w-16 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-slate-800"
+              />
+            </label>
+          </div>
+        )}
       </div>
+
+      {/* CG Travel Envelope (Potato Chart) */}
+      {cgEnvelope && <CgEnvelopeChart envelope={cgEnvelope} />}
 
       {/* Component Mass Breakdown */}
       <div className="overflow-x-auto rounded-lg border border-slate-200">
@@ -260,7 +316,7 @@ export function StabilityPanel({ model }: StabilityPanelProps) {
                   {fmtMass(item.massKg)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600">
-                  {item.xCgM.toFixed(2)} m
+                  {fmtLength(item.xCgM, units, 2)}
                 </td>
               </tr>
             ))}

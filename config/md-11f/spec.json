@@ -164,26 +164,26 @@
       "geometry_overrides": {
         "fuselages": {
           "main": {
-            "name": "Fuselage_MD11F_PCSSII_LNG"
+            "name": "Fuselage_MD11F_APEX_LNG"
           }
         },
         "wings": {
           "main_wing": {
-            "name": "Main_Wing_MD11F_PCSSII_LNG",
-            "parent": "Fuselage_MD11F_PCSSII_LNG"
+            "name": "Main_Wing_MD11F_APEX_LNG",
+            "parent": "Fuselage_MD11F_APEX_LNG"
           },
           "hstab": {
-            "parent": "Fuselage_MD11F_PCSSII_LNG"
+            "parent": "Fuselage_MD11F_APEX_LNG"
           },
           "vstab": {
-            "parent": "Fuselage_MD11F_PCSSII_LNG"
+            "parent": "Fuselage_MD11F_APEX_LNG"
           }
         },
         "pods": {
           "cryo_vessels": {
             "name": "LNG_Vessels_Twin_Internal_AlLi2195",
             "role": "cryo_vessel",
-            "parent": "Fuselage_MD11F_PCSSII_LNG",
+            "parent": "Fuselage_MD11F_APEX_LNG",
             "symmetry": "XZ",
             "transform": { "x_m": 35.0, "y_m": 1.18, "z_m": 0.75 },
             "length_m": 11.8,
@@ -191,7 +191,7 @@
             "fine_ratio": 10.977
           },
           "wing_nacelles": {
-            "parent": "Main_Wing_MD11F_PCSSII_LNG",
+            "parent": "Main_Wing_MD11F_APEX_LNG",
             "length_m": 4.9,
             "diameter_m": 2.72,
             "fine_ratio": 3.603

@@ -161,7 +161,7 @@
         },
         "wings": {
           "main_wing": {
-            "name": "Main_Wing_A300_PCSSII_LNG",
+            "name": "Main_Wing_A300_APEX_LNG",
             "extra_sections": [
               {
                 "span_m": 2.2,
@@ -189,7 +189,7 @@
             "fine_ratio": 20.0
           },
           "wing_nacelles": {
-            "parent": "Main_Wing_A300_PCSSII_LNG",
+            "parent": "Main_Wing_A300_APEX_LNG",
             "length_m": 4.9,
             "diameter_m": 2.72,
             "fine_ratio": 3.603

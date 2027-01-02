@@ -22,16 +22,21 @@ import {
 } from '../components/Vsp3ViewerCanvas';
 import { WhatIfDrawer } from '../components/WhatIfDrawer';
 import { useModelLibrary } from '../context/ModelLibraryContext';
+import { useUnits } from '../context/UnitContext';
 import { vsp3ModelQueryOptions } from '../queries/aeroQueries';
 import type {
   CameraPreset,
+  ColorMode,
   CompareAlign,
   CompareMode,
   DisplayMode,
+  PartColorMetric,
   SelectedPartInfo,
 } from '../three/vsp3Scene';
 import { formatMetric } from '../utils/aeroMath';
 import { CERTIFICATION_RULE_PACKS, evaluateRulePack } from '../utils/certificationRules';
+import { computeSpanwiseLiftDistribution } from '../utils/spanwiseAero';
+import { fmtLength } from '../utils/units';
 import {
   applyWhatIfToModel,
   DEFAULT_WHAT_IF_PARAMS,
@@ -75,7 +80,9 @@ export function Vsp3ViewerPage() {
   const isUploaded = Boolean(uploaded && uploadedAnalysis);
   const variantView: 'lng' | 'clean' = search.variant === 'clean' ? 'clean' : 'lng';
 
+  const { units } = useUnits();
   const [displayMode, setDisplayMode] = useState<DisplayMode>('shaded');
+  const [colorMode, setColorMode] = useState<ColorMode>('role');
   const [hardwareDetail, setHardwareDetail] = useState<boolean>(true);
   const [explodeFactor, setExplodeFactor] = useState<number>(0);
   const [showGrid, setShowGrid] = useState<boolean>(true);
@@ -208,6 +215,29 @@ export function Vsp3ViewerPage() {
     return { compGeom, parasite };
   }, [selectedPart, activeVariantData]);
 
+  const partColorMetrics = useMemo<Record<string, PartColorMetric>>(() => {
+    const map: Record<string, PartColorMetric> = {};
+    for (const c of activeVariantData.parasite_drag.components) {
+      const prev = map[c.name];
+      if (prev) {
+        map[c.name] = {
+          dragSharePct: prev.dragSharePct + c.pct_total,
+          formFactor: Math.max(prev.formFactor, c.ff),
+        };
+      } else {
+        map[c.name] = { dragSharePct: c.pct_total, formFactor: c.ff };
+      }
+    }
+    return map;
+  }, [activeVariantData]);
+
+  const spanwiseSamples = useMemo(() => {
+    if (!activeModel || colorMode !== 'spanwise_cl') return [];
+    const mach = isUploaded ? flightCondition.mach : 0.8;
+    const res = computeSpanwiseLiftDistribution(activeModel, 2.0, mach);
+    return res ? res.stations.map((s) => ({ eta: s.eta, clLocal: s.clLocal })) : [];
+  }, [activeModel, colorMode, isUploaded, flightCondition.mach]);
+
   const hasCryoTank = useMemo(
     () => activeModel?.geoms.some((g) => g.role === 'cryo_tank') ?? false,
     [activeModel]
@@ -237,6 +267,9 @@ export function Vsp3ViewerPage() {
           clipFraction={clipFraction}
           gateRulePack={showGate ? activeRulePack : null}
           displayMode={displayMode}
+          colorMode={colorMode}
+          partColorMetrics={partColorMetrics}
+          spanwiseSamples={spanwiseSamples}
           hardwareDetail={hardwareDetail}
           explodeFactor={explodeFactor}
           showGrid={showGrid}
@@ -256,11 +289,11 @@ export function Vsp3ViewerPage() {
           </h1>
           {activeModel && (
             <div className="flex flex-wrap gap-x-1 font-mono text-[11px] tabular-nums text-slate-600">
-              L {formatMetric(activeModel.bbox.xLen, 2)} m
+              L {fmtLength(activeModel.bbox.xLen, units, 2)}
               <span className="mx-1 text-slate-400">×</span>
-              Span {formatMetric(activeModel.bbox.yLen, 2)} m
+              Span {fmtLength(activeModel.bbox.yLen, units, 2)}
               <span className="mx-1 text-slate-400">×</span>
-              H {formatMetric(activeModel.bbox.zLen, 2)} m
+              H {fmtLength(activeModel.bbox.zLen, units, 2)}
               <span className="mx-1 text-slate-400">·</span>
               {activeModel.geoms.length} geoms
             </div>
@@ -607,6 +640,50 @@ export function Vsp3ViewerPage() {
                     Reset
                   </button>
                 </div>
+              </div>
+
+              {/* Physics Heatmap Surface Coloring Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-medium text-slate-500">Color:</span>
+                  {(
+                    [
+                      ['role', 'Material'],
+                      ['drag_share', 'Drag Share %'],
+                      ['form_factor', 'Form Factor'],
+                      ['spanwise_cl', 'Wing Cl(y)'],
+                    ] as const
+                  ).map(([ck, label]) => (
+                    <button
+                      key={ck}
+                      type="button"
+                      onClick={() => {
+                        setColorMode(ck);
+                        if (ck !== 'role' && displayMode === 'wireframe') setDisplayMode('shaded');
+                      }}
+                      className={`rounded border px-2 py-0.5 font-medium transition-colors ${
+                        colorMode === ck
+                          ? 'border-blue-600 bg-blue-50 text-blue-800'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {colorMode !== 'role' && (
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-500">
+                    <span>Low</span>
+                    <span
+                      className="h-2 w-20 rounded-full"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, #2563eb 0%, #0d9488 35%, #f59e0b 70%, #dc2626 100%)',
+                      }}
+                    />
+                    <span>High</span>
+                  </div>
+                )}
               </div>
 
               {/* Phase 2 Spatial Overlays Row: Airport Gate Cage + Ghost Diff */}

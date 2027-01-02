@@ -1,10 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   type CameraPreset,
+  type ColorMode,
   type CompareAlign,
   type CompareMode,
   type DisplayMode,
+  type PartColorMetric,
   type SelectedPartInfo,
+  type SpanwiseClSample,
   Vsp3ViewportEngine,
 } from '../three/vsp3Scene';
 import type { ParsedVsp3Model } from '../types/vsp3';
@@ -27,6 +30,9 @@ interface Vsp3ViewerCanvasProps {
   clipFraction?: number;
   gateRulePack?: CertificationRulePack | null;
   displayMode: DisplayMode;
+  colorMode?: ColorMode;
+  partColorMetrics?: Record<string, PartColorMetric>;
+  spanwiseSamples?: SpanwiseClSample[];
   hardwareDetail: boolean;
   explodeFactor: number;
   showGrid: boolean;
@@ -48,6 +54,9 @@ export const Vsp3ViewerCanvas = forwardRef<Vsp3ViewerCanvasHandle, Vsp3ViewerCan
       clipFraction = 0.5,
       gateRulePack = null,
       displayMode,
+      colorMode = 'role',
+      partColorMetrics = {},
+      spanwiseSamples = [],
       hardwareDetail,
       explodeFactor,
       showGrid,
@@ -99,6 +108,7 @@ export const Vsp3ViewerCanvas = forwardRef<Vsp3ViewerCanvasHandle, Vsp3ViewerCan
         engineRef.current.loadModel(model, true);
         engineRef.current.setCompareModel(compareModel, compareAlign, compareMode, clipFraction);
         engineRef.current.setGateRulePack(gateRulePack);
+        engineRef.current.setColorMode(colorMode, partColorMetrics, spanwiseSamples);
       }
     }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -117,6 +127,10 @@ export const Vsp3ViewerCanvas = forwardRef<Vsp3ViewerCanvasHandle, Vsp3ViewerCan
     useEffect(() => {
       engineRef.current?.setDisplayMode(displayMode);
     }, [displayMode]);
+
+    useEffect(() => {
+      engineRef.current?.setColorMode(colorMode, partColorMetrics, spanwiseSamples);
+    }, [colorMode, partColorMetrics, spanwiseSamples]);
 
     useEffect(() => {
       engineRef.current?.setHardwareDetail(hardwareDetail);

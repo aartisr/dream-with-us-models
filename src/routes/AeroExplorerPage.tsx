@@ -3,10 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { AlertTriangle, Box, CheckCircle2, FilePlus2, FileText, GitCompareArrows, Upload, X } from 'lucide-react';
 import { BlueprintView } from '../components/BlueprintView';
+import { CryoThermalPanel } from '../components/CryoThermalPanel';
 import { DataTable, type TableColumn } from '../components/DataTable';
 import { DesignReviewReport } from '../components/DesignReviewReport';
 import { DragBucketChart } from '../components/DragBucketChart';
 import { DragShareChart } from '../components/DragShareChart';
+import { DragWaterfallChart } from '../components/DragWaterfallChart';
 import { MetricCard } from '../components/MetricCard';
 import { MissionRangePanel } from '../components/MissionRangePanel';
 import { PolarChart, type PolarMetricKey } from '../components/PolarChart';
@@ -16,7 +18,9 @@ import { SpanwiseChart } from '../components/SpanwiseChart';
 import { StabilityPanel } from '../components/StabilityPanel';
 import { SweetSpotPanel } from '../components/SweetSpotPanel';
 import { TradeStudyModal } from '../components/TradeStudyModal';
+import { VnDiagramChart } from '../components/VnDiagramChart';
 import { useModelLibrary } from '../context/ModelLibraryContext';
+import { useUnits } from '../context/UnitContext';
 import { vsp3ModelQueryOptions } from '../queries/aeroQueries';
 import type { CompGeomEntry, ParasiteComponent, PolarPoint } from '../types/aero';
 import {
@@ -27,8 +31,11 @@ import {
 } from '../utils/aeroMath';
 import { CERTIFICATION_RULE_PACKS, evaluateRulePack } from '../utils/certificationRules';
 import type { TradeStudyModelRow } from '../utils/paretoAnalyzer';
+import { checkModelSolverSync } from '../utils/repoIntegrity';
 import { computeSolverResiduals } from '../utils/solverResiduals';
+import { convArea, convVol, fmtArea, fmtVol, unitArea, unitVol } from '../utils/units';
 import { analyzeVsp3Model, FLIGHT_CONDITION_PRESETS } from '../utils/vsp3Analyzer';
+import { lintVsp3Model } from '../utils/vsp3Linter';
 import { downloadVspRunScript } from '../utils/vspscriptGenerator';
 import { exportCompGeomCsv, exportParasiteCsv, exportPolarCsv } from '../utils/workspaceCodec';
 
@@ -99,10 +106,15 @@ export function AeroExplorerPage() {
   const [activeTab, setActiveTab] = useState<AnalysisTab>(() =>
     search.tab && ['polar', 'geometry', 'drag', 'envelope'].includes(search.tab) ? search.tab : 'polar'
   );
+  const { units } = useUnits();
   const [polarMode, setPolarMode] = useState<'curve' | 'spanwise'>('curve');
-  const [geometryMode, setGeometryMode] = useState<'table' | 'residuals'>('table');
-  const [dragMode, setDragMode] = useState<'breakdown' | 'decomposition' | 'mission' | 'sensitivity'>('breakdown');
-  const [envelopeMode, setEnvelopeMode] = useState<'summary' | 'blueprint' | 'stability' | 'sweetspots'>('summary');
+  const [geometryMode, setGeometryMode] = useState<'table' | 'residuals' | 'lint'>('table');
+  const [dragMode, setDragMode] = useState<
+    'breakdown' | 'decomposition' | 'waterfall' | 'mission' | 'cryo' | 'sensitivity'
+  >('breakdown');
+  const [envelopeMode, setEnvelopeMode] = useState<
+    'summary' | 'blueprint' | 'stability' | 'vn' | 'sweetspots'
+  >('summary');
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [polarMetric, setPolarMetric] = useState<PolarMetricKey>('lod_w');
@@ -145,8 +157,8 @@ export function AeroExplorerPage() {
     (reportOpen ||
       (activeTab === 'envelope' && envelopeMode !== 'summary') ||
       (activeTab === 'polar' && polarMode === 'spanwise') ||
-      (activeTab === 'geometry' && geometryMode === 'residuals') ||
-      (activeTab === 'drag' && (dragMode === 'sensitivity' || dragMode === 'mission')));
+      (activeTab === 'geometry' && (geometryMode === 'residuals' || geometryMode === 'lint')) ||
+      (activeTab === 'drag' && (dragMode === 'sensitivity' || dragMode === 'mission' || dragMode === 'cryo')));
   const blueprintPrefix = needsBuiltinVsp
     ? variantView === 'lng'
       ? builtin.lng.prefix
@@ -253,6 +265,49 @@ export function AeroExplorerPage() {
     );
     return computeSolverResiduals(activeVariant, pureEst.variant);
   }, [isUploaded, uploadedAnalysis, uploaded, blueprintModel, flightCondition, activeVariant]);
+
+  const lintReport = useMemo(
+    () => (blueprintModel ? lintVsp3Model(blueprintModel) : null),
+    [blueprintModel]
+  );
+
+  const syncCheck = useMemo(
+    () => (blueprintModel ? checkModelSolverSync(blueprintModel, activeVariant) : null),
+    [blueprintModel, activeVariant]
+  );
+
+  const waterfallPair = useMemo(() => {
+    if (!isUploaded && builtin) {
+      return {
+        baseVariant: builtin.clean,
+        baseLabel: 'Clean Baseline',
+        targetVariant: builtin.lng,
+        targetLabel: 'LNG Concept',
+      };
+    }
+    if (isUploaded && compareId && compareId !== selectedId) {
+      const cb = bundle.airframes[compareId];
+      if (cb) {
+        return {
+          baseVariant: cb.clean,
+          baseLabel: `${cb.name} (Clean)`,
+          targetVariant: activeVariant,
+          targetLabel: uploaded!.name,
+        };
+      }
+      const cu = uploadedModels.find((u) => u.id === compareId);
+      const ca = cu ? getAnalyzedUpload(cu.id) : undefined;
+      if (cu && ca) {
+        return {
+          baseVariant: ca.variant,
+          baseLabel: cu.name,
+          targetVariant: activeVariant,
+          targetLabel: uploaded!.name,
+        };
+      }
+    }
+    return null;
+  }, [isUploaded, builtin, compareId, selectedId, bundle, uploadedModels, getAnalyzedUpload, activeVariant, uploaded]);
 
   // Optional comparison series for uploaded models
   const compareSeries = useMemo(() => {
@@ -642,6 +697,12 @@ export function AeroExplorerPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {uploadedAnalysis?.sourceKind === 'imported_csv' && (
+              <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 whitespace-nowrap">
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                OpenVSP-Verified
+              </span>
+            )}
             {sidecarMsg && <span className="text-[11px] text-slate-500">{sidecarMsg}</span>}
             <input
               ref={sidecarInputRef}
@@ -660,7 +721,7 @@ export function AeroExplorerPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
             >
               <FilePlus2 className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              Attach CSV / .polar
+              Attach Results
             </button>
           </div>
         </div>
@@ -670,47 +731,47 @@ export function AeroExplorerPage() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Wetted Area"
-          value={formatMetric(
+          value={convArea(
             isUploaded ? uploadedAnalysis!.variant.comp_geom.totals.wet_area_m2 : builtin.lng.comp_geom.totals.wet_area_m2,
-            1
-          )}
-          unit="m²"
+            units
+          ).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+          unit={unitArea(units)}
           metricId="compgeom_wet_area"
           airframeId={isUploaded ? undefined : selectedId}
           context={
             isUploaded
-              ? `Theo ${formatMetric(uploadedAnalysis!.variant.comp_geom.totals.theo_area_m2, 1)} m²`
-              : `Clean ${formatMetric(builtin.clean.comp_geom.totals.wet_area_m2, 1)} m² (${formatDeltaPct(builtin.clean.comp_geom.totals.wet_area_m2, builtin.lng.comp_geom.totals.wet_area_m2)})`
+              ? `Theo ${fmtArea(uploadedAnalysis!.variant.comp_geom.totals.theo_area_m2, units, 1)}`
+              : `Clean ${fmtArea(builtin.clean.comp_geom.totals.wet_area_m2, units, 1)} (${formatDeltaPct(builtin.clean.comp_geom.totals.wet_area_m2, builtin.lng.comp_geom.totals.wet_area_m2)})`
           }
         />
         <MetricCard
           label="Enclosed Volume"
-          value={formatMetric(
+          value={convVol(
             isUploaded ? uploadedAnalysis!.variant.comp_geom.totals.wet_vol_m3 : builtin.lng.comp_geom.totals.wet_vol_m3,
-            1
-          )}
-          unit="m³"
+            units
+          ).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+          unit={unitVol(units)}
           metricId="compgeom_wet_vol"
           airframeId={isUploaded ? undefined : selectedId}
           context={
             isUploaded
-              ? `Theo ${formatMetric(uploadedAnalysis!.variant.comp_geom.totals.theo_vol_m3, 1)} m³`
-              : `Clean ${formatMetric(builtin.clean.comp_geom.totals.wet_vol_m3, 1)} m³ (${formatDeltaPct(builtin.clean.comp_geom.totals.wet_vol_m3, builtin.lng.comp_geom.totals.wet_vol_m3)})`
+              ? `Theo ${fmtVol(uploadedAnalysis!.variant.comp_geom.totals.theo_vol_m3, units, 1)}`
+              : `Clean ${fmtVol(builtin.clean.comp_geom.totals.wet_vol_m3, units, 1)} (${formatDeltaPct(builtin.clean.comp_geom.totals.wet_vol_m3, builtin.lng.comp_geom.totals.wet_vol_m3)})`
           }
         />
         <MetricCard
           label="Parasite Drag (f)"
-          value={formatMetric(
+          value={convArea(
             isUploaded ? uploadedAnalysis!.variant.parasite_drag.totals.f_m2 : builtin.lng.parasite_drag.totals.f_m2,
-            3
-          )}
-          unit="m²"
+            units
+          ).toFixed(units === 'imperial' ? 2 : 3)}
+          unit={unitArea(units)}
           metricId="parasite_drag_area"
           airframeId={isUploaded ? undefined : selectedId}
           context={
             isUploaded
               ? `CD0 ${uploadedAnalysis!.variant.parasite_drag.totals.cd0_form.toFixed(5)} · M ${flightCondition.mach.toFixed(2)}`
-              : `Clean ${formatMetric(builtin.clean.parasite_drag.totals.f_m2, 3)} m² (${formatDeltaPct(builtin.clean.parasite_drag.totals.f_m2, builtin.lng.parasite_drag.totals.f_m2)})`
+              : `Clean ${fmtArea(builtin.clean.parasite_drag.totals.f_m2, units, units === 'imperial' ? 2 : 3)} (${formatDeltaPct(builtin.clean.parasite_drag.totals.f_m2, builtin.lng.parasite_drag.totals.f_m2)})`
           }
         />
         <MetricCard
@@ -841,6 +902,15 @@ export function AeroExplorerPage() {
                 >
                   Solver Audit
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setGeometryMode('lint')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                    geometryMode === 'lint' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                  }`}
+                >
+                  Health Linter
+                </button>
               </div>
               {!isUploaded && (
                 <div className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
@@ -874,7 +944,9 @@ export function AeroExplorerPage() {
                   [
                     ['breakdown', 'Breakdown'],
                     ['decomposition', 'Decomposition'],
+                    ['waterfall', 'Waterfall'],
                     ['mission', 'Mission & Range'],
+                    ['cryo', 'Cryo Thermal'],
                     ['sensitivity', 'Sensitivity'],
                   ] as const
                 ).map(([k, lbl]) => (
@@ -977,6 +1049,7 @@ export function AeroExplorerPage() {
                     ['summary', 'Summary'],
                     ['blueprint', '3-View Blueprint'],
                     ['stability', 'Stability'],
+                    ['vn', 'V-n Envelope'],
                     ['sweetspots', 'Sweet Spots'],
                   ] as const
                 ).map(([key, label]) => (
@@ -1059,6 +1132,82 @@ export function AeroExplorerPage() {
             </div>
           )}
 
+          {effectiveTab === 'geometry' && geometryMode === 'lint' && (
+            <div className="space-y-4">
+              {!blueprintModel ? (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-10 text-center text-xs text-slate-500">
+                  Loading `.vsp3` geometry for health audit...
+                </div>
+              ) : (
+                <>
+                  {syncCheck && (
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
+                        syncCheck.inSync
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-amber-200 bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      <span className="font-medium">
+                        {syncCheck.inSync ? '✓ CAD ↔ Solver In Sync' : '⚠ CAD ↔ Solver Drift Detected'}
+                      </span>
+                      <span className="text-[11px] opacity-90">{syncCheck.summary}</span>
+                    </div>
+                  )}
+
+                  {lintReport && (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <span className="font-semibold text-slate-900">
+                          OpenVSP Geometry Health ({blueprintModel.geoms.length} geoms)
+                        </span>
+                        <span className="font-mono text-[11px] text-red-700">
+                          {lintReport.errorCount} errors
+                        </span>
+                        <span className="font-mono text-[11px] text-amber-700">
+                          {lintReport.warningCount} warnings
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {lintReport.infoCount} notes
+                        </span>
+                      </div>
+
+                      {lintReport.issues.length === 0 ? (
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-6 text-center text-xs text-emerald-800">
+                          No geometry, station-monotonicity, airfoil, or topology issues detected.
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+                          {lintReport.issues.map((issue) => (
+                            <div key={issue.id} className="flex items-start gap-3 px-4 py-3 text-xs">
+                              <span
+                                className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                                  issue.severity === 'error'
+                                    ? 'bg-red-100 text-red-800'
+                                    : issue.severity === 'warning'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {issue.severity}
+                              </span>
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="font-medium text-slate-900">
+                                  {issue.rule} · <span className="font-mono text-slate-600">{issue.geomName}</span>
+                                </div>
+                                <div className="text-slate-600">{issue.message}</div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           {effectiveTab === 'drag' && dragMode === 'breakdown' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-slate-500">
@@ -1085,6 +1234,38 @@ export function AeroExplorerPage() {
               polar={primaryPolar}
               parasiteComponents={activeVariant.parasite_drag.components}
               totalCd0={activeVariant.parasite_drag.totals.cd0_form}
+            />
+          )}
+
+          {effectiveTab === 'drag' && dragMode === 'waterfall' && (
+            <div>
+              {waterfallPair ? (
+                <DragWaterfallChart
+                  baseVariant={waterfallPair.baseVariant}
+                  baseLabel={waterfallPair.baseLabel}
+                  targetVariant={waterfallPair.targetVariant}
+                  targetLabel={waterfallPair.targetLabel}
+                />
+              ) : (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-6 py-10 text-center text-xs text-slate-500">
+                  Select a <strong className="font-medium text-slate-700">Compare</strong> model above to view component-by-component drag and wetted-area deltas.
+                </div>
+              )}
+            </div>
+          )}
+
+          {effectiveTab === 'drag' && dragMode === 'cryo' && (
+            <CryoThermalPanel
+              defaultTankVolM3={
+                isUploaded
+                  ? uploadedAnalysis!.componentAudits
+                      .filter((c) => c.role === 'cryo_tank')
+                      .reduce((s, c) => s + c.theo_vol_m3, 0) || 85
+                  : Math.max(
+                      10,
+                      builtin.lng.comp_geom.totals.wet_vol_m3 - builtin.clean.comp_geom.totals.wet_vol_m3
+                    ) || 105
+              }
             />
           )}
 
@@ -1176,6 +1357,24 @@ export function AeroExplorerPage() {
                 </div>
               )}
             </div>
+          )}
+
+          {effectiveTab === 'envelope' && envelopeMode === 'vn' && (
+            <VnDiagramChart
+              defaultMassTonnes={
+                isUploaded
+                  ? Math.max(0.5, activeVariant.comp_geom.totals.wet_vol_m3 * 0.14)
+                  : 185
+              }
+              wingAreaM2={activeVariant.parasite_drag.conditions.s_ref_m2}
+              cruiseMach={activeVariant.parasite_drag.conditions.mach}
+              cruiseAltitudeM={activeVariant.parasite_drag.conditions.altitude_m}
+              cruiseLod={
+                isUploaded
+                  ? uploadedAnalysis?.peakLod?.lod ?? 12
+                  : findPolarAtAoA(activeVariant.polar_m080, 2.0)?.lod_w ?? 20
+              }
+            />
           )}
 
           {effectiveTab === 'envelope' && envelopeMode === 'sweetspots' && (

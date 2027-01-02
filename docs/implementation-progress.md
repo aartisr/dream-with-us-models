@@ -15,6 +15,8 @@
 | **Sprint 3** | Phase 3A (Mass/CG/Static Margin) · Phase 3B (Fineness Sweet-Spot Optimizer) · Phase 3C (Pareto Trade-Study Matrix) | **Completed** | `compile_applet` · `lint_applet` passing |
 | **Sprint 4** | Phase 4A (What-If `.vsp3` Mutator & Export) · Phase 4B (±5% Sensitivity Tornado) · Phase 5A (Design Review PDF Report) · Phase 5B (CSV & Workspace Bundle Export) | **Completed** | `compile_applet` · `lint_applet` passing |
 | **Final Round** | Workspace `.json` import · Shareable Explorer URL state · Custom Box rule pack · 3D Split-Plane Wipe · Clean vs. LNG mission delta · Payload-Range Envelope · Korn `M_dd` wave-drag check · Auto `.vspscript` runner · Snapshot in PDF · Glossary + TS unit tests | **Completed** | `compile_applet` · `lint_applet` · 10 TS tests · 17 Python tests passing |
+| **Repo Sync Audit** | Verified 37/37 model & solver artifacts vs. `aartisr/dream-with-us` (`515b086`); fixed 3 `_PCSSII_LNG` → `_APEX_LNG` geom names in specs & regenerated `.vspscript`s | **Completed** | `make validate` (0 warnings) · `make check-sync` · 17 Python tests passing |
+| **Expansion Round** | SI ↔ IMP unit toggle · `.vsp3` Health Linter · Batch upload UX · Drag Waterfall · Trim Drag estimator · CG Potato Chart · V-n Flight Envelope · Cryo Thermal/MLI budget · 3D Surface Metric Heatmaps · What-If Undo/Redo + Checkpoints · `Attach Results` / `OpenVSP-Verified` badge · CAD-to-solver drift check | **Completed** | `compile_applet` · `lint_applet` · 18 TS tests · 17 Python tests passing |
 
 ---
 
@@ -95,6 +97,25 @@
 - **Plain-English Glossary Expansion (`src/data/metricGlossary.ts`)**: Added 9 entries covering `spanwise_load`, `oswald_e`, `breguet_range`, `payload_range`, `drag_divergence_mdd`, `static_margin`, `tail_volume`, `pareto_frontier`, and `residual_audit`.
 - **TypeScript Physics Unit Test Suite (`tests/ts/physics.test.ts`)**: 10 zero-dependency `node:test` assertions covering lifting-line, Breguet, Payload-Range, Korn `M_dd`, residual duplicate aggregation, rule-pack boundaries/custom dims, static margin shift, Pareto dominance, and `.vspscript` output.
 
+### Repo Sync Audit (`aartisr/dream-with-us` @ `515b086`) (Completed)
+- **37/37 Artifact Parity**: Confirmed byte-for-byte parity across `.vsp3`, `.csv`, `.txt`, `.polar`, `.vspaero`, and `PCSSII-LNG_OpenVSP_XSec.csv` files; confirmed `src/data/aero_bundle.json` and `dist/aero_bundle.json` match identically.
+- **Geom Name Alignment**: Updated 3 mismatched `_PCSSII_LNG` names to `_APEX_LNG` in `config/a300-600f/spec.json` (`Main_Wing_A300_APEX_LNG`) and `config/md-11f/spec.json` (`Fuselage_MD11F_APEX_LNG`, `Main_Wing_MD11F_APEX_LNG`), then regenerated `models/build_pcssii_lng_a300_600f.vspscript` and `models/build_pcssii_lng_md11f.vspscript` via `make sync-scripts`.
+
+### Expansion Round — 12 High-Value Additions (Completed)
+1. **Global SI ↔ Imperial Unit Toggle (`src/utils/units.ts`, `src/context/UnitContext.tsx`, `HeaderBar.tsx`, `src/router.tsx`)**: Header `SI | IMP` toggle persisted in `localStorage` (`openvsp_studio_unit_system_v1`) and wired into Explorer KPIs, 3D Viewer bbox readout, Stability, Waterfall, CG Envelope, V-n Diagram, and Cryo panels.
+2. **Built-in `.vsp3` Geometry Health Linter (`src/utils/vsp3Linter.ts`, `AeroExplorerPage.tsx`)**: Flags non-monotonic stations, zero-span wings, duplicate names, orphan parent refs, and overly thin airfoils inside `Geometry → Lint`.
+3. **Batch Multi-`.vsp3` Upload UX (`src/components/GlobalUploadModal.tsx`)**: Keeps upload modal open for multi-file batches and provides a direct `Open Explorer` action when 2+ models are queued.
+4. **A vs. B Drag & Wetted-Area Waterfall Chart (`src/utils/dragWaterfall.ts`, `src/components/DragWaterfallChart.tsx`)**: Component-level A-to-B delta waterfall with duplicate symmetric name aggregation inside `Drag → Waterfall`.
+5. **Control Surface & Horizontal-Tail Trim Drag Estimator (`src/utils/trimDrag.ts`, `src/components/StabilityPanel.tsx`)**: Computes tail downforce and induced trim drag from CG offset and editable `Cm₀` (labeled as a screening estimate).
+6. **CG Travel Envelope / "Potato Chart" (`src/utils/cgEnvelope.ts`, `src/components/CgEnvelopeChart.tsx`, `StabilityPanel.tsx`)**: 8-point loading loop across mission phases showing forward/aft CG excursion relative to limits.
+7. **FAR Part 25 V-n Flight Envelope & Climb/Ceiling (`src/utils/flightEnvelope.ts`, `src/components/VnDiagramChart.tsx`, `AeroExplorerPage.tsx`)**: Maneuver/gust V-n envelope (`VS1`, `VA`, `VC`, `VD`) inside `Envelope → V-n`.
+8. **Cryogenic Tank Boil-Off, Pressure & MLI Thermal Budget (`src/utils/cryoThermal.ts`, `src/components/CryoThermalPanel.tsx`, `AeroExplorerPage.tsx`)**: LNG / LH₂ boil-off rate, tank pressure trend, and MLI thickness mass trade inside `Drag → Cryo`.
+9. **3D Surface Coloring by Physics Metric (`src/three/vsp3Scene.ts`, `Vsp3ViewerCanvas.tsx`, `Vsp3ViewerPage.tsx`)**: Switches between `Material`, `Drag Share %`, `Form Factor`, and wing `Cl(y)` vertex-color heatmap with live gradient legend.
+10. **What-If Undo/Redo Stack & Pinned Checkpoints (`src/components/WhatIfDrawer.tsx`)**: Full `past`/`future` undo/redo history and named `Pin` checkpoints with `Δf` badges and one-click restore.
+11. **One-Click `Attach Results` & `OpenVSP-Verified` Badge (`AeroExplorerPage.tsx`)**: Surfaces verification provenance directly alongside headline KPIs with quick sidecar attachment.
+12. **CAD-to-Solver Component-Name Drift Indicator (`src/utils/repoIntegrity.ts`, `AeroExplorerPage.tsx`)**: Audits `.vsp3` component names against solver CSV rows inside `Geometry → Lint`.
+- **Advanced TypeScript Unit Tests (`tests/ts/advanced.test.ts`)**: 8 new `node:test` assertions covering `units`, `vsp3Linter`, `dragWaterfall`, `trimDrag`, `cgEnvelope`, `flightEnvelope`, `cryoThermal`, and `repoIntegrity` (18/18 total TS tests passing).
+
 ---
 
 ## Verification Log
@@ -108,3 +129,6 @@
 | 2027-01-02 | Sprint 4 (`compile_applet`, `lint_applet`, `restart_dev_server`) | Passed | 0 TS/build errors; dev server restarted |
 | 2027-01-02 | Final Round (`npx tsx --test tests/ts/physics.test.ts`, `make test`) | Passed | 10/10 TS physics tests OK; 17/17 Python tests OK |
 | 2027-01-02 | Final Round (`compile_applet`, `lint_applet`) | Passed | 0 TS/build errors after adding `howCalculated` on 8 glossary entries & typing `ExplorerSearch` in `src/router.tsx` |
+| 2027-01-02 | Repo Sync Audit (`make validate`, `make check-sync`, `make test`) | Passed | 0 warnings; 3 `_APEX_LNG` geom names synced with `dream-with-us` (`515b086`); 17/17 Python tests OK |
+| 2027-01-02 | Expansion Round (`npx tsx --test tests/ts/physics.test.ts tests/ts/advanced.test.ts`, `make test`) | Passed | 18/18 TS tests OK; 17/17 Python tests OK |
+| 2027-01-02 | Expansion Round (`compile_applet`, `lint_applet`) | Passed | 0 TS/build errors (`tsc --noEmit` clean) |

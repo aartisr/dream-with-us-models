@@ -12,6 +12,7 @@ import { Upload } from 'lucide-react';
 import { GlobalUploadModal } from './components/GlobalUploadModal';
 import { HeaderBar } from './components/HeaderBar';
 import { ModelLibraryProvider, useModelLibrary } from './context/ModelLibraryContext';
+import { UnitProvider } from './context/UnitContext';
 import { AeroExplorerPage } from './routes/AeroExplorerPage';
 import { EngineeringGuidePage } from './routes/EngineeringGuidePage';
 import { Vsp3ViewerPage } from './routes/Vsp3ViewerPage';
@@ -136,9 +137,11 @@ function RootLayout() {
         </div>
       }
     >
-      <ModelLibraryProvider>
-        <RootShell />
-      </ModelLibraryProvider>
+      <UnitProvider>
+        <ModelLibraryProvider>
+          <RootShell />
+        </ModelLibraryProvider>
+      </UnitProvider>
     </Suspense>
   );
 }

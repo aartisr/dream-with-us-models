@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Download, RotateCcw, Save, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Bookmark, Download, Redo2, RotateCcw, Save, Undo2, X } from 'lucide-react';
 import type { ParsedVsp3Model } from '../types/vsp3';
 import type { CertificationRulePack } from '../utils/certificationRules';
 import { evaluateRulePack } from '../utils/certificationRules';
@@ -38,6 +38,11 @@ export function WhatIfDrawer({
   canExportXml,
 }: WhatIfDrawerProps) {
   const modified = isWhatIfModified(params);
+  const [past, setPast] = useState<WhatIfParams[]>([]);
+  const [future, setFuture] = useState<WhatIfParams[]>([]);
+  const [snapshots, setSnapshots] = useState<
+    Array<{ id: string; label: string; params: WhatIfParams; dF: number; dSwet: number }>
+  >([]);
 
   const hasWing = baseModel.geoms.some((g) => g.role === 'wing');
   const hasFuse = baseModel.geoms.some((g) => g.role === 'fuselage');
@@ -65,8 +70,30 @@ export function WhatIfDrawer({
 
   if (!open) return null;
 
+  const commitParams = (next: WhatIfParams) => {
+    setPast((prev) => [...prev.slice(-24), params]);
+    setFuture([]);
+    onChangeParams(next);
+  };
+
+  const handleUndo = () => {
+    if (past.length === 0) return;
+    const prev = past[past.length - 1];
+    setPast((p) => p.slice(0, -1));
+    setFuture((f) => [params, ...f.slice(0, 24)]);
+    onChangeParams(prev);
+  };
+
+  const handleRedo = () => {
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setPast((p) => [...p.slice(-24), params]);
+    onChangeParams(next);
+  };
+
   const update = <K extends keyof WhatIfParams>(key: K, val: WhatIfParams[K]) =>
-    onChangeParams({ ...params, [key]: val });
+    commitParams({ ...params, [key]: val });
 
   const dSwet = workEval.variant.comp_geom.totals.wet_area_m2 - baseEval.variant.comp_geom.totals.wet_area_m2;
   const dF = workEval.variant.parasite_drag.totals.f_m2 - baseEval.variant.parasite_drag.totals.f_m2;
@@ -306,18 +333,81 @@ export function WhatIfDrawer({
         )}
       </div>
 
+      {/* Pinned Snapshots */}
+      {snapshots.length > 0 && (
+        <div className="border-t border-slate-100 bg-white px-4 py-2 space-y-1.5 max-h-24 overflow-y-auto">
+          <div className="text-[10.5px] font-medium text-slate-400">Pinned Checkpoints</div>
+          <div className="flex flex-wrap gap-1.5">
+            {snapshots.map((snap) => (
+              <button
+                key={snap.id}
+                type="button"
+                onClick={() => commitParams(snap.params)}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10.5px] font-mono text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-800"
+                title={`Restore ${snap.label} (Δf ${fmtDelta(snap.dF, 3)} m², ΔSwet ${fmtDelta(snap.dSwet, 1)} m²)`}
+              >
+                <span>{snap.label}</span>
+                <span className={snap.dF <= 0 ? 'text-emerald-700' : 'text-amber-700'}>
+                  {fmtDelta(snap.dF, 2)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Actions */}
       <div className="border-t border-slate-200 bg-slate-50 px-4 py-3 space-y-2">
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            disabled={past.length === 0}
+            onClick={handleUndo}
+            title="Undo"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+          >
+            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            disabled={future.length === 0}
+            onClick={handleRedo}
+            title="Redo"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+          >
+            <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setSnapshots((prev) => [
+                ...prev.slice(-5),
+                {
+                  id: `${Date.now()}`,
+                  label: `v${prev.length + 1}`,
+                  params: { ...params },
+                  dF,
+                  dSwet,
+                },
+              ])
+            }
+            title="Pin checkpoint snapshot"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+            Pin
+          </button>
           <button
             type="button"
             disabled={!modified}
-            onClick={() => onChangeParams(DEFAULT_WHAT_IF_PARAMS)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+            onClick={() => commitParams(DEFAULT_WHAT_IF_PARAMS)}
+            className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Reset
           </button>
+        </div>
+        <div className="flex gap-2">
           <button
             type="button"
             disabled={!modified || !canExportXml}
