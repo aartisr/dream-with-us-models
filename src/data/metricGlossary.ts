@@ -76,7 +76,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       'Lower is better for fuel efficiency because air rubbing across skin creates friction drag. Adding external pods or dorsal tanks increases Swet.',
     dreamWithUsRelevance:
-      'For Dream With Us, Swet quantifies the exact aerodynamic cost of carrying bulky cryogenic LNG externally versus internally. Putting a 28.6 m conformal spine fairing atop the 767-300F adds +90.67 m² (+6.0%) of exterior skin, whereas the MD-11F hides twin cryogenic tanks inside its aft cabin and adds only +4.98 m² (+0.27%).',
+      'For Dream With Us, Swet quantifies the exact aerodynamic cost of carrying bulky cryogenic LNG externally versus internally. Putting a 27.6 m conformal spine fairing atop the 767-300F adds +87.93 m² (+5.82%) of exterior skin, whereas the MD-11F hides twin cryogenic tanks inside its aft cabin and adds only +4.98 m² (+0.27%).',
     liveSummary: (a) =>
       `Clean ${formatMetric(a.clean.comp_geom.totals.wet_area_m2)} m² → LNG ${formatMetric(a.lng.comp_geom.totals.wet_area_m2)} m² (${formatDeltaPct(a.clean.comp_geom.totals.wet_area_m2, a.lng.comp_geom.totals.wet_area_m2)})`,
   },
@@ -152,7 +152,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       'Use Theo Vol to verify internal tank sizing and individual wing/stabilizer structural volumes.',
     dreamWithUsRelevance:
-      'Dream With Us tracks Theo Vol to verify cryogenic tank capacity targets: the 767-300F dorsal vessel encloses ~70+ m³ gross pod volume inside the 162 m³ fairing shell, giving room for 92 mm MLI thermal insulation, mounts, and plumbing.',
+      'Dream With Us tracks Theo Vol to verify cryogenic tank capacity targets: the OpenVSP visual POD has 52.34 m³ theoretical volume inside a fairing with 113.16 m³ trimmed wetted volume. Mission tank capacity uses a separate 24.3 m capsule with 58 mm MLI.',
   },
 
   parasite_drag_area: {
@@ -226,7 +226,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       '1.000 means zero thickness penalty. Long slim fuselages score ~1.05; thicker wings score ~1.25; stubby engine nacelles score ~1.35+.',
     dreamWithUsRelevance:
-      'This explains WHY our Dream With Us dorsal fairing is shaped as a long 28.6 m conformal spine rather than a short, tall hump: stretching its length lowers its Form Factor to ~1.09, avoiding steep pressure-drag penalties at Mach 0.80.',
+      'This explains WHY our Dream With Us dorsal fairing is shaped as a long 27.6 m conformal spine rather than a short, tall hump: stretching its length yields a modeled Form Factor of 1.0649, avoiding steep pressure-drag penalties at Mach 0.80.',
   },
 
   skin_friction_cf: {
@@ -250,7 +250,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       'Values around 0.0017–0.0025 at cruise altitude. Smaller components (shorter wing chords/stabilizers) have higher Cf than long fuselages.',
     dreamWithUsRelevance:
-      'Shows engineers in Dream With Us that a longer fuselage spine (28.6 m) runs at a higher Reynolds number (~150M+) and lower per-unit Cf (~0.00198) than stubby wing pods.',
+      'Shows engineers in Dream With Us that a longer fuselage spine (27.6 m) runs at a higher Reynolds number (~150M+) and lower per-unit Cf (~0.00198) than stubby wing pods.',
   },
 
   reynolds_number: {
@@ -318,7 +318,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howCalculated: 'Component f divided by Total Aircraft f, multiplied by 100.',
     formula: 'Share (%) = (f_component / f_total) × 100',
     howToRead:
-      'Look at the Dorsal Fairing row: on the 767-300F LNG model it accounts for roughly 4–5% of total parasite drag.',
+      'Look at the Dorsal Fairing row: on the 767-300F LNG model it accounts for about 7.5% of modeled parasite drag.',
     dreamWithUsRelevance:
       'Proves to Dream With Us stakeholders that the main wing and base fuselage still govern ~75% of parasite drag, while the dorsal cryogenic housing stays a small, manageable single-digit slice.',
   },
@@ -331,11 +331,11 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     category: 'aerodynamics',
     unit: 'ratio (higher = better)',
     shortHover:
-      'How many units of lift the wings create for every 1 unit of total drag at Mach 0.80 (computed from VSPAERO far-field wake integration). Higher L/D directly extends flight range.',
+      'The ratio of lifting-surface wake lift to wake drag at Mach 0.80, computed by VSPAERO. It excludes installed aircraft drag effects.',
     dreamWithUsQuick:
-      'The master scorecard metric: shows all three PCSSII-LNG conversions stay within ~0.1% to 1.4% of Clean baseline cruise efficiency.',
+      'A matched lifting-surface comparison across all six variants. It is one input to aerodynamic review, not a complete aircraft range result.',
     analogy:
-      'Like fuel-economy MPG for wings: an L/Dw of 20.7 means the airplane gets 20.7 pounds of upward lift for every 1 pound of backward drag the engines must overcome (or glides 20.7 miles forward per 1 mile drop).',
+      'Like a fuel-economy comparison for lifting surfaces: a higher L/Dw means more modeled wake lift per unit of modeled wake drag under the same solver conditions.',
     explanation:
       'Calculated by OpenVSP’s VSPAERO thin-surface Vortex Lattice Method (VLM) solver across Angles of Attack (AoA) at Mach 0.80. "w" stands for Trefftz-plane far-field wake integration, which gives cleaner induced-drag accuracy than summing surface pressures alone.',
     howCalculated:
@@ -344,7 +344,7 @@ export const METRIC_GLOSSARY: Record<MetricId, MetricGuideEntry> = {
     howToRead:
       'Higher is ALWAYS better! Widebody freighters typically peak around 18–21 in clean subsonic/transonic VLM cruise around AoA 2°–4°.',
     dreamWithUsRelevance:
-      'L/Dw goes straight into the Breguet Range Equation for Dream With Us. Because the 767-300F adds a slender dorsal fairing plus ADG-IV winglets, its L/Dw drops only from 21.00 to 20.73 (-1.29%); the MD-11F moves only from 19.75 to 19.74 (-0.05%).',
+      'The archived lifting-surface VLM L/Dw is a comparison metric. For the 767-300F, winglets change it from 21.37 to 22.00 at 2°; the MD-11F remains 21.71. The mission solver uses a separate installed-aircraft drag allowance.',
     liveSummary: (a) => {
       const c = a.clean.polar_m080.find((p) => Math.abs(p.aoa_deg - 2) < 0.05)?.lod_w ?? 0;
       const l = a.lng.polar_m080.find((p) => Math.abs(p.aoa_deg - 2) < 0.05)?.lod_w ?? 0;

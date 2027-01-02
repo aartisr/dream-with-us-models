@@ -1,0 +1,31 @@
+...Comp Geom...
+7 Num Comps
+10 Total Num Meshes
+8704 Total Num Tris
+
+Theo_Area   Wet_Area   Theo_Vol    Wet_Vol  Name
+  794.566    686.973    966.441    923.351  Fuselage_A300_600F
+  250.715    155.463    171.206    117.313  Dorsal_Conformal_Spine_Fairing
+  118.329      0.000     52.337      0.000  LNG_Vessel_AlLi2195_58mm_MLI
+  549.062    449.125    150.279    135.839  Main_Wing_A300_APEX_LNG
+   32.814     32.814     15.593     15.593  Nacelles_CF6_80C2_Twin
+   32.814     32.814     15.593     15.593  Nacelles_CF6_80C2_Twin
+  106.840     78.705     11.804      9.609  Horizontal_Stabilizer_A300
+  146.417    132.491     31.213     31.212  Vertical_Stabilizer_A300
+-------------------------------------------------
+ 2031.557   1568.386   1414.466   1248.511  Totals         
+
+Tag_Theo_Area   Tag_Wet_Area    Tag_Name
+      794.566        686.973    Fuselage_A300_600F_S_Surf0
+      250.715        155.463    Dorsal_Conformal_Spine_Fairing_S_Surf0
+      118.329          0.000    LNG_Vessel_AlLi2195_58mm_MLI_S_Surf0
+      274.531        224.562    Main_Wing_A300_APEX_LNG_S_Surf0
+      274.531        224.562    Main_Wing_A300_APEX_LNG_S_Surf1
+       32.814         32.814    Nacelles_CF6_80C2_Twin_S_Surf0
+       32.814         32.814    Nacelles_CF6_80C2_Twin_S_Surf1
+       53.420         39.353    Horizontal_Stabilizer_A300_S_Surf0
+       53.420         39.353    Horizontal_Stabilizer_A300_S_Surf1
+      146.417        132.491    Vertical_Stabilizer_A300_S_Surf0
+WARNING: 2 open meshes merged
+     Merged: Main_Wing_A300_APEX_LNG
+     Merged: Horizontal_Stabilizer_A300

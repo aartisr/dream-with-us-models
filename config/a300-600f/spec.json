@@ -179,7 +179,7 @@
         },
         "pods": {
           "cryo_vessel": {
-            "name": "LNG_Vessel_AlLi2195_92mm_MLI",
+            "name": "LNG_Vessel_AlLi2195_58mm_MLI",
             "role": "cryo_vessel",
             "parent": "Dorsal_Conformal_Spine_Fairing",
             "symmetry": "NONE",

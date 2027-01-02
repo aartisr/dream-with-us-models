@@ -16,11 +16,11 @@
     "source": "Boeing 767 Freighter Airport Planning / Specs; FAA TCDS A1NM; FAA AC 150/5300-13B"
   },
   "lng_vessel_in_vsp3": {
-    "fairing_length_m": 28.6,
+    "fairing_length_m": 27.6,
     "vessel_length_m": 23.0,
     "vessel_diameter_m": 2.3,
-    "mli_thickness_mm": 92,
-    "consistency_note": "Flagged: current .vspscript models 28.6 m fairing / 92 mm MLI pod; downstream notebook prose uses 27.6 m / 58 mm MLI conceptual sizing. Reconcile before design freeze."
+    "mli_thickness_mm": 58,
+    "consistency_note": "Schema v7 uses a 27.6 m fairing and 58 mm MLI; the 23.0 m OpenVSP POD is a visual placeholder for the 24.3 m capsule used in the mission calculation."
   },
   "vspaero_conditions": {
     "mach": 0.8,
@@ -167,18 +167,18 @@
             "name": "Dorsal_Conformal_Spine_Fairing",
             "role": "fairing",
             "parent": "Fuselage_ADG_IV",
-            "length_m": 28.6,
-            "transform": { "x_m": 11.4, "z_m": 2.565 },
+            "length_m": 27.6,
+            "transform": { "x_m": 11.6, "z_m": 2.565 },
             "tess_u": 28,
             "tess_w": 24,
             "stations": [
               { "station_id": "D_0", "x_loc_m": 0.0,  "z_center_offset_m": 0.000, "z_offset_mode": "direct_fraction", "full_width_m": 0.70, "full_height_m": 0.20, "shape_type": "Ellipse",      "super_m": 2.0 },
-              { "station_id": "D_1", "x_loc_m": 3.4,  "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.10, "full_height_m": 2.30, "shape_type": "SuperEllipse", "super_m": 2.4 },
-              { "station_id": "D_2", "x_loc_m": 8.2,  "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.56, "shape_type": "SuperEllipse", "super_m": 2.6 },
-              { "station_id": "D_3", "x_loc_m": 14.0, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.64, "shape_type": "SuperEllipse", "super_m": 2.6 },
-              { "station_id": "D_4", "x_loc_m": 19.8, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.56, "shape_type": "SuperEllipse", "super_m": 2.6 },
-              { "station_id": "D_5", "x_loc_m": 24.8, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.05, "full_height_m": 2.24, "shape_type": "SuperEllipse", "super_m": 2.4 },
-              { "station_id": "D_6", "x_loc_m": 28.6, "z_center_offset_m": 0.000, "z_offset_mode": "direct_fraction", "full_width_m": 0.65, "full_height_m": 0.16, "shape_type": "Ellipse",      "super_m": 2.0 }
+              { "station_id": "D_1", "x_loc_m": 3.28,  "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.10, "full_height_m": 2.30, "shape_type": "SuperEllipse", "super_m": 2.4 },
+              { "station_id": "D_2", "x_loc_m": 7.91,  "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.56, "shape_type": "SuperEllipse", "super_m": 2.6 },
+              { "station_id": "D_3", "x_loc_m": 13.51, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.64, "shape_type": "SuperEllipse", "super_m": 2.6 },
+              { "station_id": "D_4", "x_loc_m": 19.11, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.30, "full_height_m": 2.56, "shape_type": "SuperEllipse", "super_m": 2.6 },
+              { "station_id": "D_5", "x_loc_m": 23.93, "z_center_offset_m": 0.005, "z_offset_mode": "direct_fraction", "full_width_m": 3.05, "full_height_m": 2.24, "shape_type": "SuperEllipse", "super_m": 2.4 },
+              { "station_id": "D_6", "x_loc_m": 27.6, "z_center_offset_m": 0.000, "z_offset_mode": "direct_fraction", "full_width_m": 0.65, "full_height_m": 0.16, "shape_type": "Ellipse",      "super_m": 2.0 }
             ]
           }
         },
@@ -263,11 +263,11 @@
         },
         "pods": {
           "cryo_vessel": {
-            "name": "LNG_Vessel_AlLi2195_92mm_MLI",
+            "name": "LNG_Vessel_AlLi2195_58mm_MLI",
             "role": "cryo_vessel",
             "parent": "Dorsal_Conformal_Spine_Fairing",
             "symmetry": "NONE",
-            "transform": { "x_m": 14.2, "z_m": 2.71 },
+            "transform": { "x_m": 13.9, "z_m": 2.71 },
             "length_m": 23.0,
             "diameter_m": 2.3,
             "fine_ratio": 20.0

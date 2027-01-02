@@ -12,8 +12,8 @@ Transitioning long-haul air freight to **Liquefied Natural Gas (LNG)** demands b
 
 **`dream-with-us-models` answers that trade-off quantitatively** across three iconic widebody freighters—the **Boeing 767-300F**, **Airbus A300F4-600R**, and **McDonnell Douglas MD-11F**—by maintaining a **Clean Jet-A baseline** and a **PCSSII-LNG retrofit** for each airframe under identical OpenVSP 3.57.1 solver rules:
 
-1. **Dorsal Conformal Spine (`767-300F`, `A300F4-600R`):** Mounts cryogenic vessels inside an aerodynamic dorsal fairing atop the upper crown, keeping the main cargo deck 100% intact for a modest ~5.9–6.0% wetted-area increase and ~1.3–1.4% cruise $L/D_w$ penalty.
-2. **Twin Internal Aft Cylinders (`MD-11F`):** Houses twin cryogenic tanks internally in the aft fuselage, adding virtually zero external drag (`+0.27%` $S_{\text{wet}}$, `-0.03%` $L/D_w$) at the trade-off of internal fuselage volume.
+1. **Dorsal Conformal Spine (`767-300F`, `A300F4-600R`):** Mounts cryogenic vessels inside an aerodynamic dorsal fairing atop the upper crown, keeping the main cargo deck intact. The archived models show 5.82% and 5.93% wetted-area increases, while winglet changes improve lifting-surface VLM $L/D_w$ at 2°. Installed drag needs separate allowances.
+2. **Twin Internal Aft Cylinders (`MD-11F`):** Houses twin cryogenic tanks internally in the aft fuselage, adding 0.27% external wetted area with nearly unchanged lifting-surface VLM $L/D_w$, at the cost of internal cargo volume.
 
 > **Provenance & Scope Guardrail:** All six `.vsp3` files are **project-built parametric conceptual models** sized to published outer-mold-line specifications (Boeing, Airbus, and McDonnell Douglas airport planning manuals & FAA AC 150/5300-13B). They are **not** official OEM CAD files, and inviscid VLM + flat-plate skin-friction buildup sweeps do not replace wind-tunnel testing, transonic wave-drag CFD, or structural certification.
 
@@ -25,9 +25,9 @@ All six models were executed in **OpenVSP 3.57.1** (`CompGeom`, `ParasiteBuildUp
 
 | Airframe Class | Clean Baseline (`.vsp3`) | PCSSII-LNG Concept (`.vsp3`) | Cryo Tank Architecture | Wetted Area $S_{\text{wet}}$ (Clean → LNG) | Parasite Area $f$ (Clean → LNG) | Cruise $L/D_w$ @ M 0.80, $2^\circ$ |
 | --- | --- | --- | --- | ---: | ---: | ---: |
-| **Boeing 767-300F** *(Selected Baseline)* | `Boeing_767-300_Baseline.vsp3` | `PCSSII-LNG_ADG_IV.vsp3` | Dorsal conformal spine | `1,510.48 → 1,601.15 m²` *(+6.00%)* | `4.032 → 4.249 m²` *(+5.38%)* | `21.00 → 20.73` *(-1.29%)* |
-| **Airbus A300F4-600R** | `Airbus_A300-600F_Baseline.vsp3` | `PCSSII-LNG_A300-600F.vsp3` | Dorsal conformal spine | `1,480.53 → 1,568.39 m²` *(+5.93%)* | `3.914 → 4.122 m²` *(+5.31%)* | `20.37 → 20.08` *(-1.43%)* |
-| **MD-11F Trijet** | `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `PCSSII-LNG_MD-11F.vsp3` | Twin internal aft cylinders | `1,874.39 → 1,879.37 m²` *(+0.27%)* | `4.857 → 4.861 m²` *(+0.08%)* | `19.75 → 19.74` *(-0.03%)* |
+| **Boeing 767-300F** *(Selected Baseline)* | `Boeing_767-300_Baseline.vsp3` | `PCSSII-LNG_ADG_IV.vsp3` | Dorsal conformal spine | `1,510.48 → 1,598.41 m²` *(+5.82%)* | `4.032 → 4.245 m²` *(+5.29%)* | `21.37 → 22.00` *(+2.95%)* |
+| **Airbus A300F4-600R** | `Airbus_A300-600F_Baseline.vsp3` | `PCSSII-LNG_A300-600F.vsp3` | Dorsal conformal spine | `1,480.53 → 1,568.39 m²` *(+5.93%)* | `3.914 → 4.122 m²` *(+5.31%)* | `20.99 → 21.48` *(+2.36%)* |
+| **MD-11F Trijet** | `McDonnell_Douglas_MD-11F_Baseline.vsp3` | `PCSSII-LNG_MD-11F.vsp3` | Twin internal aft cylinders | `1,874.39 → 1,879.37 m²` *(+0.27%)* | `4.857 → 4.861 m²` *(+0.08%)* | `21.71 → 21.71` *(0.00%)* |
 
 ---
 
@@ -133,7 +133,8 @@ make test
 # Install OpenVSP 3.57.1 locally (macOS / Ubuntu Linux helper)
 make install-hint
 
-# Sync scripts, rebuild all 6 .vsp3 models via OpenVSP, and re-export aero_bundle.json
+# Sync scripts, rebuild all 6 .vsp3 models, geometry/drag reports, and thin-surface polars.
+# Requires a working VSPAERO binary; set OPENVSP_VSPAERO if it is not on PATH.
 make run-vsp
 ```
 
@@ -164,7 +165,7 @@ docker run --rm -v "$PWD:/workspace" dwu-openvsp make run-vsp
 ## Methodological Notes & Engineering Boundaries
 
 - **`ParasiteBuildUp`**: Uses OpenVSP's compressible Schlichting flat-plate skin friction + Hoerner form factor at cruise (`Mach 0.8001`, `11,278 m`, `236.1 m/s`) with interference factor $Q = 1.0$ and zero excrescence allowance.
-- **`VSPAERO`**: Runs thin-surface potential Vortex Lattice Method (VLM) at `Mach 0.80` across $\alpha = -2^\circ \text{ to } +10^\circ$ (internal cryo tanks excluded from external flow via `SET_FIRST_USER`, 2–4 wake iterations). Because potential VLM excludes transonic wave drag and body-fairing junction interference, Trefftz-plane wake ratios ($L/D_w = 20.73$ for `PCSSII-LNG_ADG_IV`) represent clean inviscid + baseline comparison figures rather than full-mission installed drag.
+- **`VSPAERO`**: Runs thin-surface potential Vortex Lattice Method (VLM) at `Mach 0.80` across $\alpha = -2^\circ \text{ to } +10^\circ$ (internal cryo tanks excluded from external flow via `SET_FIRST_USER`, 2–4 wake iterations). Because potential VLM excludes transonic wave drag and body-fairing junction interference, Trefftz-plane wake ratios ($L/D_w = 22.00$ for `PCSSII-LNG_ADG_IV`) represent clean inviscid + baseline comparison figures rather than full-mission installed drag.
 - **Coordinate System**: Meters throughout; **`+X`** aft from nose, **`+Y`** starboard wingtip, **`+Z`** up (mapped automatically into Three.js Y-up coordinates inside the browser 3D viewer).
 
 ---

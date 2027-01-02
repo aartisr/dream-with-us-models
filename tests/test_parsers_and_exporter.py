@@ -21,10 +21,10 @@ class TestParsersAndExporter(unittest.TestCase):
         pd = parse_parasite(models / "PCSSII-LNG_ADG_IV_ParasiteBuildUp.csv")
         pol = parse_polar(models / "PCSSII-LNG_ADG_IV.polar")
 
-        self.assertAlmostEqual(cg.totals.wet_area_m2, 1601.15, places=2)
-        self.assertAlmostEqual(pd.totals["f_m2"], 4.2488, places=4)
+        self.assertAlmostEqual(cg.totals.wet_area_m2, 1598.41, places=2)
+        self.assertAlmostEqual(pd.totals["f_m2"], 4.2452, places=4)
         lod2 = next(p.lod_w for p in pol if abs(p.aoa_deg - 2.0) < 1e-3)
-        self.assertAlmostEqual(lod2, 20.73, places=2)
+        self.assertAlmostEqual(lod2, 22.00, places=2)
 
     def test_malformed_compgeom_raises_artifact_parse_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

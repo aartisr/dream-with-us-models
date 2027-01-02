@@ -153,6 +153,6 @@ Every push to `main` and every pull request runs:
 
 ## 6. Known Consistency Notes (Preserved Explicitly)
 
-1. **767 fairing / MLI prose vs. model**: `config/767-300f/spec.json` preserves the modeled `28.6 m` fairing / `92 mm` MLI (`23.0 m x Ø 2.30 m` vessel) alongside its `consistency_note` flagging reconciliation with `27.6 m / 58 mm MLI` notebook prose.
+1. **767 fairing / MLI sync**: `config/767-300f/spec.json` and the generated builder use the selected `27.6 m` fairing / `58 mm` MLI design. The `23.0 m x Ø 2.30 m` OpenVSP POD is a visual placeholder; the workbench mission calculation uses a `24.3 m` capsule.
 2. **767 crown reference**: `config/767-300f/fairing_xsec.csv` documents the geometric `crown_z_m = 2.705 m` reference, while `variants.lng` preserves the `2.565 m` (`5.41 / 2 - 0.14`) blend offset used in the archived `.vsp3` model for 1:1 reproduction.
-3. **VSPAERO execution & OpenVSP container notes**: `scripts/run_all.sh` rebuilds `.vsp3` files and `CompGeom` metrics; VSPAERO sweeps can be invoked via `python3 scripts/build_model.py --run-vspaero` or the `vspaero` CLI. Linux OpenVSP 3.57.1 binaries target Ubuntu 24.04/26.04 (`Dockerfile` provides a reproducible containerized runtime).
+3. **VSPAERO execution & OpenVSP container notes**: `scripts/run_all.sh` requires a working VSPAERO binary before rebuilding `.vsp3` files, geometry/drag reports, all six thin-surface polars, and the bundle. This prevents a partial archive update. VSPAERO sweeps can also be invoked via `python3 scripts/build_model.py --run-vspaero` or the `vspaero` CLI. Linux OpenVSP 3.57.1 binaries target Ubuntu 24.04/26.04 (`Dockerfile` provides a reproducible containerized runtime).

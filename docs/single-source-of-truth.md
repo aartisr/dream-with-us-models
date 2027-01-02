@@ -85,7 +85,7 @@ For each `FuselageComponentSpec` (main fuselage or dorsal fairing):
    - `x_pct = st.x_loc_m / length_m` (fractional longitudinal coordinate $x / L \in [0, 1]$).
    - `z_pct`:
      - When `z_offset_mode == "length_normalized"` (all CSV-backed main fuselages): `z_center_offset_m / length_m` (OpenVSP `ZLocPercent` on `FUSELAGE` is normalized by fuselage `Length`).
-     - When `z_offset_mode == "direct_fraction"` (inline dorsal fairings): emitted directly as the configured fraction (e.g., `0.005` × `28.6 m` = `+0.143 m` local camber lift along mid-fairing stations `D_1..D_5`).
+     - When `z_offset_mode == "direct_fraction"` (inline dorsal fairings): emitted directly as the configured fraction (e.g., `0.005` × `27.6 m` = `+0.138 m` local camber lift along mid-fairing stations `D_1..D_5`).
    - Sets `super_n = resolved_super_n` (`super_n` if explicitly given, otherwise `super_m`).
 6. Sets surface tessellation: `Tess_U = spec.tess_u` (`32` for main fuselage, `28` for fairing) and `Tess_W = spec.tess_w` (`28` for main fuselage, `24` for fairing) under group `"Shape"`.
 
@@ -153,7 +153,7 @@ All three baseline models represent unmodified widebody freighter platforms (no 
 
 - **`CompGeom`**: $S_{wet} = 1,510.48\text{ m}^2$ (Fuselage `733.33`, Wing `491.23`, Nacelles `61.48`, HStab `101.45`, VStab `122.99`), Wet Vol $= 1,048.60\text{ m}^3$.
 - **`ParasiteBuildUp`** ($M=0.8001$, $h=11,278\text{ m}$, $V_\infty=236.1\text{ m/s}$, $S_{ref}=284.57\text{ m}^2$): $f = 4.0319\text{ m}^2$, $C_{D,0,\text{form}} = 0.01417$.
-- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.5082$, $C_{D,w} = 0.02417$, $L/D_w = 21.00$ (`20.9977`).
+- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4859$, $C_{D,w} = 0.02273$, $L/D_w = 21.37$ (`21.3730`).
 
 ---
 
@@ -178,7 +178,7 @@ All three baseline models represent unmodified widebody freighter platforms (no 
 
 - **`CompGeom`**: $S_{wet} = 1,480.53\text{ m}^2$ (Fuselage `771.18`, Wing `436.66`, Nacelles `61.48`, HStab `78.71`, VStab `132.49`), Wet Vol $= 1,137.30\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=260.96\text{ m}^2$): $f = 3.9140\text{ m}^2$, $C_{D,0,\text{form}} = 0.01500$.
-- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.5059$, $C_{D,w} = 0.02481$, $L/D_w = 20.37$ (`20.3667`).
+- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4901$, $C_{D,w} = 0.02335$, $L/D_w = 20.99$ (`20.9895`).
 
 ---
 
@@ -203,7 +203,7 @@ All three baseline models represent unmodified widebody freighter platforms (no 
 
 - **`CompGeom`**: $S_{wet} = 1,874.39\text{ m}^2$ (Fuselage `944.82`, Wing `571.11`, Wing Nacelles `61.48`, HStab `121.74`, VStab `133.21`, Tail No. 2 `42.03`), Wet Vol $= 1,500.45\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=335.78\text{ m}^2$): $f = 4.8569\text{ m}^2$, $C_{D,0,\text{form}} = 0.01447$.
-- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4737$, $C_{D,w} = 0.02397$, $L/D_w = 19.75$ (`19.7457`).
+- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4403$, $C_{D,w} = 0.02028$, $L/D_w = 21.71$ (`21.7075`).
 
 ---
 
@@ -222,17 +222,17 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 | Delta Component | Baseline (`clean`) | LNG Concept (`lng`) | Rationale & Citation |
 | --- | --- | --- | --- |
 | **Fuselage name & length** | `Fuselage_767_300`, `L = 54.94 m` (`XSec_8 = 48.04, XSec_9 = 54.94`) | `Fuselage_ADG_IV`, `L = 54.90 m` (`XSec_8 = 48.00, XSec_9 = 54.90`) | `spec.json:159-163` preserves exact 1:1 station/length match with the archived `PCSSII-LNG_ADG_IV.vsp3`. |
-| **Added Dorsal Fairing** | *(none)* | `Dorsal_Conformal_Spine_Fairing` (`parent = Fuselage_ADG_IV`, `X = 11.4, Z = 2.565 m`, `L = 28.6 m`, `Tess_U = 28, Tess_W = 24`, 7 stations `D_0..D_6`, `z_offset_mode = direct_fraction`) | Conceptual conformal fairing shrouding the dorsal tank (`spec.json:164-181`). Max width `3.30 m`, max full `Super_Height = 2.64 m` (`super_m = 2.6`). Note `Z_Rel = 2.565 m = 2.705 - 0.14 m` overlap into barrel crown (`spec.json:169` vs `fairing_xsec.csv`). |
-| **Added Cryo Vessel Pod** | *(none)* | `LNG_Vessel_AlLi2195_92mm_MLI` (`parent = Dorsal_Conformal_Spine_Fairing`, `X = 14.2, Z = 2.71 m`, `L = 23.0, D = 2.30, FR = 20.0`, `SYM_NONE`) | Conceptual Al-Li 2195 tank + 92 mm MLI vessel (`spec.json:18-24, 263-272`). Note flagged consistency check (`line 23`) vs `27.6 m / 58 mm MLI` notebook prose. |
+| **Added Dorsal Fairing** | *(none)* | `Dorsal_Conformal_Spine_Fairing` (`parent = Fuselage_ADG_IV`, `X = 11.6, Z = 2.565 m`, `L = 27.6 m`, `Tess_U = 28, Tess_W = 24`, 7 stations `D_0..D_6`, `z_offset_mode = direct_fraction`) | Conceptual conformal fairing shrouding the dorsal tank (`spec.json:164-181`). Max width `3.30 m`, max full `Super_Height = 2.64 m` (`super_m = 2.6`). Note `Z_Rel = 2.565 m = 2.705 - 0.14 m` overlap into barrel crown (`spec.json:169` vs `fairing_xsec.csv`). |
+| **Added Cryo Vessel Pod** | *(none)* | `LNG_Vessel_AlLi2195_58mm_MLI` (`parent = Dorsal_Conformal_Spine_Fairing`, `X = 13.9, Z = 2.71 m`, `L = 23.0, D = 2.30, FR = 20.0`, `SYM_NONE`) | OpenVSP visual POD for the 58 mm MLI concept (`spec.json:18-24, 263-272`). The separate mission calculation uses a 24.3 m capsule; the 23.0 m POD is not its capacity model. |
 | **Main Wing + Winglet** | `Main_Wing_767_300` (2 panels, `outboard = 16.274 m`, span `47.57 m`) | `Main_Wing_ADG_IV` (outboard `16.289 m` + `extra_sections` winglet `span = 2.20, C 2.50→1.05, Λ 36°, Γ 78°, t/c 0.08`; span `48.51 m`) | Conceptual blended winglet keeping span well below `52.12 m` ADG IV limit (`spec.json:184-226`). |
 | **HStab / VStab micro-delta** | `Horizontal_Stabilizer_767` (`span 9.401`), `Vertical_Stabilizer_767` (`span 11.195`) | `Horizontal_Stabilizer` (`span 9.391`), `Vertical_Stabilizer` (`span 11.200`) | Preserved mm-level differences (`-10 mm` HStab, `+5 mm` VStab) matching archived `.vsp3` (`spec.json:227-260`, `docs/components.md:78`). |
 | **Wing Nacelles** | `L = 4.65 m, D = 2.67 m, FR = 3.483` | `L = 4.90 m, D = 2.72 m, FR = 3.603` (`parent = Main_Wing_ADG_IV`) | Conceptual dual-fuel / LNG engine nacelle growth (`spec.json:273-278`). |
 
 #### Archived LNG 767 Solver Results (`models/PCSSII-LNG_ADG_IV_*`)
 
-- **`CompGeom`**: $S_{wet} = 1,601.15\text{ m}^2$ (`+6.0%` vs clean: Fuselage `649.25`, Dorsal Fairing `156.02`, Cryo Vessel `0.00` wetted [`118.33` theo], Main Wing `505.84`, Nacelles `65.63`, HStab `101.34`, VStab `123.07`), Wet Vol $= 1,160.27\text{ m}^3$.
-- **`ParasiteBuildUp`** ($S_{ref}=292.52\text{ m}^2$): $f = 4.2488\text{ m}^2$ (Fairing adds `0.3287 m²`, fuselage wetted occlusion reduces fuselage `f` from `1.4031` to `1.2424 m²`), $C_{D,0,\text{form}} = 0.01452$.
-- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.5027$, $C_{D,w} = 0.02423$, $L/D_w = 20.73$ (`20.7271`).
+- **`CompGeom`**: $S_{wet} = 1,598.41\text{ m}^2$ (`+5.82%` vs clean: Fuselage `652.15`, Dorsal Fairing `150.39`, Cryo Vessel `0.00` wetted [`118.33` theo], Main Wing `505.84`, Nacelles `65.63`, HStab `101.34`, VStab `123.07`), Wet Vol $= 1,156.20\text{ m}^3$.
+- **`ParasiteBuildUp`** ($S_{ref}=292.52\text{ m}^2$): $f = 4.2452\text{ m}^2$ (Fairing contributes `0.3195 m²`, fuselage contribution changes from `1.4031` to `1.2480 m²`), $C_{D,0,\text{form}} = 0.01451$.
+- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4796$, $C_{D,w} = 0.02180$, $L/D_w = 22.00$ (`22.0012`).
 
 ---
 
@@ -247,8 +247,8 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 | Delta Component | Baseline (`clean`) | LNG Concept (`lng`) | Rationale & Citation |
 | --- | --- | --- | --- |
 | **Fuselage** | `Fuselage_A300_600F`, `L = 54.08 m` | Unchanged (`Fuselage_A300_600F`, `L = 54.08 m`) | Direct baseline fuselage reuse (`spec.json:24-31`). |
-| **Added Dorsal Fairing** | *(none)* | `Dorsal_Conformal_Spine_Fairing` (`X = 11.2, Z = 2.68 m`, `L = 28.6 m`, 7 stations `D_0..D_6`, `z_offset_mode = direct_fraction`) | Same parametric 7-station fairing envelope as 767; `Z_Rel = 2.68 = 2.82 (crown_z_m) - 0.14 m` fillet blend (`spec.json:141-158`, `fairing_xsec.csv`). |
-| **Added Cryo Vessel Pod** | *(none)* | `LNG_Vessel_AlLi2195_92mm_MLI` (`X = 14.0, Z = 2.82 m`, `L = 23.0, D = 2.30, FR = 20.0`, `SYM_NONE`) | Matches 767 vessel volume inside dorsal fairing (`spec.json:179-188`). |
+| **Added Dorsal Fairing** | *(none)* | `Dorsal_Conformal_Spine_Fairing` (`X = 11.2, Z = 2.68 m`, `L = 28.6 m`, 7 stations `D_0..D_6`, `z_offset_mode = direct_fraction`) | Uses the same seven-station method as the 767 with a longer A300 envelope; `Z_Rel = 2.68 = 2.82 (crown_z_m) - 0.14 m` fillet blend (`spec.json:141-158`, `fairing_xsec.csv`). |
+| **Added Cryo Vessel Pod** | *(none)* | `LNG_Vessel_AlLi2195_58mm_MLI` (`X = 14.0, Z = 2.82 m`, `L = 23.0, D = 2.30, FR = 20.0`, `SYM_NONE`) | Matches the 767 visual POD dimensions inside a distinct A300 fairing (`spec.json:179-188`). |
 | **Main Wing + Winglet** | `Main_Wing_A300_600F` (2 panels, `44.84 m`) | `Main_Wing_A300_PCSSII_LNG` (+ `extra_sections` winglet `span = 2.20, C 2.10→0.95, Λ 36°, Γ 78°, t/c 0.08`; span `45.75 / 45.76 m`) | Conceptual winglet upgrade (`spec.json:161-176`). |
 | **Wing Nacelles** | `L = 4.65 m, D = 2.67 m, FR = 3.483` | `L = 4.90 m, D = 2.72 m, FR = 3.603` (`parent = Main_Wing_A300_PCSSII_LNG`) | Conceptual LNG nacelle growth (`spec.json:189-194`). |
 
@@ -256,7 +256,7 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 
 - **`CompGeom`**: $S_{wet} = 1,568.39\text{ m}^2$ (`+5.9%` vs clean: Fuselage `686.97`, Dorsal Fairing `155.46`, Cryo Vessel `0.00` wetted [`118.33` theo], Main Wing `449.12`, Nacelles `65.63`, HStab `78.71`, VStab `132.49`), Wet Vol $= 1,248.51\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=267.67\text{ m}^2$): $f = 4.1217\text{ m}^2$, $C_{D,0,\text{form}} = 0.01540$.
-- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4991$, $C_{D,w} = 0.02483$, $L/D_w = 20.08$ (`20.0757`).
+- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4842$, $C_{D,w} = 0.02254$, $L/D_w = 21.48$ (`21.4847`).
 
 ---
 
@@ -279,7 +279,7 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 
 - **`CompGeom`**: $S_{wet} = 1,879.37\text{ m}^2$ (`+0.3%` vs clean — internal twin vessels have `0.00` wetted area [`57.30 × 2` theo], delta comes solely from nacelle growth and a slight VStab/No.2 intersection shift from `133.21 → 131.72 m²`), Wet Vol $= 1,504.39\text{ m}^3$.
 - **`ParasiteBuildUp`** ($S_{ref}=335.78\text{ m}^2$): $f = 4.8610\text{ m}^2$, $C_{D,0,\text{form}} = 0.01448$.
-- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4844$, $C_{D,w} = 0.02396$, $L/D_w = 19.74$ (`19.7397`).
+- **`VSPAERO` (M 0.80, 2° AoA, `.polar` line 6)**: $C_{L,w} = 0.4403$, $C_{D,w} = 0.02028$, $L/D_w = 21.71$ (`21.7075`).
 
 ---
 
@@ -291,7 +291,7 @@ Each `variants.lng` configuration inherits the entire baseline `geometry` map fr
 2. **Pod Fineness Ratio ($L / R$)**: OpenVSP `POD` components define `FineRatio = Length / Radius = Length / (Diameter / 2)`. All pod diameters (`2.30 m` tank, `2.67 m` / `2.72 m` nacelles, `2.15 m` MD-11F twin tanks) are encoded through `FineRatio`.
 3. **Cruise Flight Point**: All `ParasiteBuildUp` runs evaluate Mach `0.800143` at `11,278 m` (`37,000 ft`), $V_\infty = 236.1\text{ m/s}$, $\rho = 0.348303\text{ kg/m}^3$, `-69.7 °F`.
 4. **Zero Excrescence & Unity Interference (`Q = 1.0`)**: Every row in all six `*_ParasiteBuildUp.csv` files uses Compressible Schlichting turbulent skin friction (`% Lam = 0.00`), Hoerner form factor, `Q (Interference Factor) = 1.000000`, and `Excrescence Sub-Total = 0.000000`. Real-world body-to-fairing interference and doors/antennas are therefore **excluded** from OpenVSP $C_{D,0,\text{form}}$.
-5. **Internal Vessel Wetted Area = 0**: `LNG_Vessel_AlLi2195_92mm_MLI` (enclosed inside dorsal fairings on 767 & A300) and `LNG_Vessels_Twin_Internal_AlLi2195` (enclosed inside the MD-11F barrel) contribute `Theo_Area > 0` in `CompGeom` while yielding `Wet_Area = 0.000` and `f = 0.000` in external aerodynamic drag buildup.
+5. **Internal Vessel Wetted Area = 0**: the 767 and A300 `LNG_Vessel_AlLi2195_58mm_MLI` visual PODs (both enclosed inside dorsal fairings) and `LNG_Vessels_Twin_Internal_AlLi2195` (enclosed inside the MD-11F barrel) contribute `Theo_Area > 0` in `CompGeom` while yielding `Wet_Area = 0.000` and `f = 0.000` in external aerodynamic drag buildup.
 6. **VSPAERO Thin-Surface Potential VLM**: Archived `.polar` files (`Mach = 0.80`, `Beta = 0`, `AoA = -2..10°`, `NumWakeNodes = 8`, `WakeIters = 3` or `4`, internal tanks excluded via `SET_FIRST_USER`) omit transonic wave drag and viscous boundary-layer separation. On dorsal-spine models (`PCSSII-LNG_ADG_IV`), Trefftz-plane wake metrics (`CLwtot`, `CDwtot`, `LoDw`) avoid a surface-integrated body/fairing panel-seam offset present in `CLo` (`models/README.md:28`).
 
 ### 5.2 Documented Cross-File Divergences (Explicitly Preserved)
@@ -309,7 +309,7 @@ The audit of `config/` vs `models/` identifies three intentional preservation no
    | **MD-11F LNG** | `335.8 / 51.98 / 7.10 / 27.90` | `335.78 / 51.98 / 6.95 / 27.90 / 39.9e6 / 3` |
    *(Note: `.vspaero` also records default `Vinf = 100` & sea-level `Rho = 0.002377` sl/ft³ alongside cruise `Mach = 0.80` & `ReCref`, because OpenVSP thin-surface VLM nondimensionalizes coefficients by `Mach`, `Sref`, `Cref`, `Bref`, and `ReCref` rather than `Vinf`.)*
 2. **AoA Sweep Metadata vs. Python API Defaults**: `spec.json` declares `vspaero_conditions.aoa_deg = [-2, 0, 2, 4, 6, 8, 10]` (matching the 7 rows in every archived `models/*.polar`), whereas `VSPAeroReferenceSpec` (`config_loader.py:362-364`) provides `-4.0..14.0` (`10` pts) fallback parameters when `scripts/build_model.py --run-vspaero` invokes OpenVSP's Python `VSPAEROSweep` analysis directly.
-3. **767 Fairing Prose & Crown Offset**: `config/767-300f/spec.json:18-24` explicitly flags the `28.6 m fairing / 92 mm MLI` model against `27.6 m / 58 mm MLI` downstream notebook prose, and preserves `Z_Rel_Location = 2.565 m` (`5.41/2 - 0.14 m` fillet blend) while `config/767-300f/fairing_xsec.csv` documents the geometric `crown_z_m = 2.705 m` datum and global aircraft `x_loc_m = 11.4..40.0 m`.
+3. **767 Fairing Prose & Crown Offset**: `config/767-300f/spec.json:18-24` explicitly flags the 27.6 m fairing / 58 mm MLI model and its 23.0 m visual POD against the separate 24.3 m mission capsule, and preserves `Z_Rel_Location = 2.565 m` (`5.41/2 - 0.14 m` fillet blend) while `config/767-300f/fairing_xsec.csv` documents the geometric `crown_z_m = 2.705 m` datum and global aircraft `x_loc_m = 11.6..39.2 m`.
 
 ### 5.3 Randomization & Determinism Audit
 

@@ -65,8 +65,8 @@ void main()
     // FUSELAGE: Dorsal_Conformal_Spine_Fairing
     string fuse_dorsal_conformal_spine_fairing_2 = AddGeom( "FUSELAGE", fuse_fuselage_adg_iv_1 );
     SetGeomName( fuse_dorsal_conformal_spine_fairing_2, "Dorsal_Conformal_Spine_Fairing" );
-    double fuse_dorsal_conformal_spine_fairing_2_len = 28.6;
-    SetParmVal( fuse_dorsal_conformal_spine_fairing_2, "X_Rel_Location", "XForm", 11.4 );
+    double fuse_dorsal_conformal_spine_fairing_2_len = 27.6;
+    SetParmVal( fuse_dorsal_conformal_spine_fairing_2, "X_Rel_Location", "XForm", 11.6 );
     SetParmVal( fuse_dorsal_conformal_spine_fairing_2, "Z_Rel_Location", "XForm", 2.565 );
     SetParmVal( fuse_dorsal_conformal_spine_fairing_2, "Length", "Design", fuse_dorsal_conformal_spine_fairing_2_len );
     string fuse_dorsal_conformal_spine_fairing_2_surf = GetXSecSurf( fuse_dorsal_conformal_spine_fairing_2, 0 );
@@ -75,12 +75,12 @@ void main()
         InsertXSec( fuse_dorsal_conformal_spine_fairing_2, 2, XS_SUPER_ELLIPSE );
     }
     setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 0, 0.0 / fuse_dorsal_conformal_spine_fairing_2_len, 0.0, 0.7, 0.2, XS_ELLIPSE, 2.0, 2.0 );
-    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 1, 3.4 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.1, 2.3, XS_SUPER_ELLIPSE, 2.4, 2.4 );
-    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 2, 8.2 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.3, 2.56, XS_SUPER_ELLIPSE, 2.6, 2.6 );
-    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 3, 14.0 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.3, 2.64, XS_SUPER_ELLIPSE, 2.6, 2.6 );
-    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 4, 19.8 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.3, 2.56, XS_SUPER_ELLIPSE, 2.6, 2.6 );
-    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 5, 24.8 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.05, 2.24, XS_SUPER_ELLIPSE, 2.4, 2.4 );
-    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 6, 28.6 / fuse_dorsal_conformal_spine_fairing_2_len, 0.0, 0.65, 0.16, XS_ELLIPSE, 2.0, 2.0 );
+    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 1, 3.28 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.1, 2.3, XS_SUPER_ELLIPSE, 2.4, 2.4 );
+    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 2, 7.91 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.3, 2.56, XS_SUPER_ELLIPSE, 2.6, 2.6 );
+    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 3, 13.51 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.3, 2.64, XS_SUPER_ELLIPSE, 2.6, 2.6 );
+    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 4, 19.11 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.3, 2.56, XS_SUPER_ELLIPSE, 2.6, 2.6 );
+    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 5, 23.93 / fuse_dorsal_conformal_spine_fairing_2_len, 0.005, 3.05, 2.24, XS_SUPER_ELLIPSE, 2.4, 2.4 );
+    setFuseStation( fuse_dorsal_conformal_spine_fairing_2_surf, 6, 27.6 / fuse_dorsal_conformal_spine_fairing_2_len, 0.0, 0.65, 0.16, XS_ELLIPSE, 2.0, 2.0 );
     SetParmVal( fuse_dorsal_conformal_spine_fairing_2, "Tess_U", "Shape", 28 );
     SetParmVal( fuse_dorsal_conformal_spine_fairing_2, "Tess_W", "Shape", 24 );
 
@@ -178,14 +178,14 @@ void main()
     SetParmVal( pod_nacelles_cf6_80c2_twin_6, "FineRatio", "Design", 3.603 );
     SetParmVal( FindParm( pod_nacelles_cf6_80c2_twin_6, "Sym_Planar_Flag", "Sym" ), SYM_XZ );
 
-    // POD (cryo_vessel): LNG_Vessel_AlLi2195_92mm_MLI
-    string pod_lng_vessel_alli2195_92mm_mli_7 = AddGeom( "POD", fuse_dorsal_conformal_spine_fairing_2 );
-    SetGeomName( pod_lng_vessel_alli2195_92mm_mli_7, "LNG_Vessel_AlLi2195_92mm_MLI" );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "X_Rel_Location", "XForm", 14.2 );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "Z_Rel_Location", "XForm", 2.71 );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "Length", "Design", 23.0 );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "FineRatio", "Design", 20.0 );
-    SetParmVal( FindParm( pod_lng_vessel_alli2195_92mm_mli_7, "Sym_Planar_Flag", "Sym" ), SYM_NONE );
+    // POD (cryo_vessel): LNG_Vessel_AlLi2195_58mm_MLI
+    string pod_lng_vessel_alli2195_58mm_mli_7 = AddGeom( "POD", fuse_dorsal_conformal_spine_fairing_2 );
+    SetGeomName( pod_lng_vessel_alli2195_58mm_mli_7, "LNG_Vessel_AlLi2195_58mm_MLI" );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "X_Rel_Location", "XForm", 13.9 );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "Z_Rel_Location", "XForm", 2.71 );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "Length", "Design", 23.0 );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "FineRatio", "Design", 20.0 );
+    SetParmVal( FindParm( pod_lng_vessel_alli2195_58mm_mli_7, "Sym_Planar_Flag", "Sym" ), SYM_NONE );
 
     Update();
     string out_file = "models/PCSSII-LNG_ADG_IV.vsp3";

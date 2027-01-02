@@ -1,0 +1,31 @@
+...Comp Geom...
+7 Num Comps
+10 Total Num Meshes
+8704 Total Num Tris
+
+Theo_Area   Wet_Area   Theo_Vol    Wet_Vol  Name
+  755.790    652.149    862.088    820.291  Fuselage_ADG_IV
+  241.849    150.391    165.026    113.162  Dorsal_Conformal_Spine_Fairing
+  118.329      0.000     52.337      0.000  LNG_Vessel_AlLi2195_58mm_MLI
+  599.249    505.835    161.483    150.314  Main_Wing_ADG_IV
+   32.814     32.814     15.593     15.593  Nacelles_CF6_80C2_Twin
+   32.814     32.814     15.593     15.593  Nacelles_CF6_80C2_Twin
+  129.326    101.335     15.077     13.027  Horizontal_Stabilizer
+  136.212    123.074     28.323     28.221  Vertical_Stabilizer
+-------------------------------------------------
+ 2046.384   1598.413   1315.520   1156.202  Totals         
+
+Tag_Theo_Area   Tag_Wet_Area    Tag_Name
+      755.790        652.149    Fuselage_ADG_IV_S_Surf0
+      241.849        150.391    Dorsal_Conformal_Spine_Fairing_S_Surf0
+      118.329          0.000    LNG_Vessel_AlLi2195_58mm_MLI_S_Surf0
+      299.625        252.918    Main_Wing_ADG_IV_S_Surf0
+      299.625        252.918    Main_Wing_ADG_IV_S_Surf1
+       32.814         32.814    Nacelles_CF6_80C2_Twin_S_Surf0
+       32.814         32.814    Nacelles_CF6_80C2_Twin_S_Surf1
+       64.663         50.668    Horizontal_Stabilizer_S_Surf0
+       64.663         50.668    Horizontal_Stabilizer_S_Surf1
+      136.212        123.074    Vertical_Stabilizer_S_Surf0
+WARNING: 2 open meshes merged
+     Merged: Main_Wing_ADG_IV
+     Merged: Horizontal_Stabilizer

@@ -1,0 +1,67 @@
+// Regenerate the archived CompGeom and ParasiteDrag reports from the six
+// checked-in OpenVSP models. Run after the build_*.vspscript files.
+// Flight condition and reference areas match the archived VSPAERO decks.
+
+void exportOne( string base, double sref )
+{
+    ClearVSPModel();
+    ReadVSPFile( "models/" + base + ".vsp3" );
+    Update();
+
+    string analysis = "ParasiteDrag";
+    SetAnalysisInputDefaults( analysis );
+
+    array<string> filename(1);
+    filename[0] = "models/" + base + "_ParasiteBuildUp.csv";
+    SetStringAnalysisInput( analysis, "FileName", filename );
+
+    array<int> geomSet(1);
+    geomSet[0] = SET_ALL;
+    SetIntAnalysisInput( analysis, "GeomSet", geomSet );
+
+    array<int> lengthUnit(1);
+    lengthUnit[0] = LEN_M;
+    SetIntAnalysisInput( analysis, "AltLengthUnit", lengthUnit );
+    SetIntAnalysisInput( analysis, "LengthUnit", lengthUnit );
+
+    array<int> velocityUnit(1);
+    velocityUnit[0] = V_UNIT_M_S;
+    SetIntAnalysisInput( analysis, "VelocityUnit", velocityUnit );
+
+    array<int> frictionEquation(1);
+    frictionEquation[0] = CF_TURB_SCHLICHTING_COMPRESSIBLE;
+    SetIntAnalysisInput( analysis, "TurbCfEqnChoice", frictionEquation );
+
+    array<double> speed(1);
+    speed[0] = 236.1;
+    SetDoubleAnalysisInput( analysis, "Vinf", speed );
+
+    array<double> altitude(1);
+    altitude[0] = 11278.0;
+    SetDoubleAnalysisInput( analysis, "Altitude", altitude );
+
+    array<double> referenceArea(1);
+    referenceArea[0] = sref;
+    SetDoubleAnalysisInput( analysis, "Sref", referenceArea );
+
+    string result = ExecAnalysis( analysis );
+    Print( base + " ParasiteDrag result: " + result + "\n" );
+
+    // ComputeCompGeom leaves a MeshGeom in the active model. Run it last so
+    // that ParasiteDrag does not accidentally include that transient mesh.
+    SetComputationFileName( COMP_GEOM_CSV_TYPE, "models/" + base + "_CompGeom.csv" );
+    SetComputationFileName( COMP_GEOM_TXT_TYPE, "models/" + base + "_CompGeom.txt" );
+    ComputeCompGeom( SET_ALL, false, COMP_GEOM_CSV_TYPE | COMP_GEOM_TXT_TYPE );
+
+    Print( base + " API errors: " + GetNumTotalErrors() + "\n" );
+}
+
+void main()
+{
+    exportOne( "Boeing_767-300_Baseline", 284.57 );
+    exportOne( "PCSSII-LNG_ADG_IV", 292.52 );
+    exportOne( "Airbus_A300-600F_Baseline", 260.96 );
+    exportOne( "PCSSII-LNG_A300-600F", 267.67 );
+    exportOne( "McDonnell_Douglas_MD-11F_Baseline", 335.78 );
+    exportOne( "PCSSII-LNG_MD-11F", 335.78 );
+}

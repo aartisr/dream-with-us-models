@@ -318,8 +318,10 @@ export function AeroExplorerPage() {
             </div>
             <p>
               {isInternalTwinTanks
-                ? 'Unlike the rooftop-tank conversions, the MD-11F hides twin insulated LNG cylinders inside its wide aft cargo barrel. Outer wetted skin grows just +0.27% and cruise L/Dw holds virtually flat (-0.05%) — trading aft cargo pallet slots for near-zero aerodynamic penalty.'
-                : 'Storing bulky -162 °C LNG on the roof inside a sleek 28.6 m dorsal spine preserves 100% of the main cargo deck for freight. Notice below how Wetted Area rises ~6%, while added ADG-IV winglets keep cruise mileage (L/Dw) within ~1.3–1.4% of Jet-A.'}
+                ? 'The MD-11F hides twin insulated LNG cylinders inside its aft cargo barrel. Outer wetted area grows 0.27% and lifting-surface VLM L/Dw remains 21.71 at 2°, while the tanks displace cargo volume.'
+                : selectedId === '767-300f'
+                  ? 'The 27.6 m dorsal spine preserves the 767 main cargo deck. Wetted area rises 5.82%, while winglets change lifting-surface VLM L/Dw from 21.37 to 22.00 at 2°. Installed aircraft drag requires separate allowances.'
+                  : 'The A300 dorsal spine preserves its main cargo deck. Wetted area rises 5.93%, while winglets change lifting-surface VLM L/Dw from 20.99 to 21.48 at 2°. Installed aircraft drag requires separate allowances.'}
             </p>
           </div>
           <Link

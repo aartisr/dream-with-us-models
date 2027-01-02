@@ -84,8 +84,8 @@ classDiagram
 ```mermaid
 flowchart TB
     FUSE["Fuselage_ADG_IV<br/>L 54.90 m, 10 stations<br/>barrel 5.03 W x 5.41 H, n 2.35"]
-    DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.4, Z_Rel 2.565 m<br/>L 28.6 m, 7 stations D_0..D_6<br/>max 3.30 W x 2.64 H, n 2.6"]
-    TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.2 to 37.2 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0<br/>Z_Rel 2.71 m"]
+    DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.6, Z_Rel 2.565 m<br/>L 27.6 m, 7 stations D_0..D_6<br/>max 3.30 W x 2.64 H, n 2.6"]
+    TANK["LNG_Vessel_AlLi2195_58mm_MLI<br/>POD, X 13.9 to 36.9 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0<br/>Z_Rel 2.71 m"]
     WING["Main_Wing_ADG_IV<br/>X 19.2, Z -0.95, Sym XZ<br/>3 sections: inboard, outboard, winglet"]
     HS["Horizontal_Stabilizer<br/>X 46.2, Z 0.95, span 9.391 m"]
     VS["Vertical_Stabilizer<br/>X 43.2, Z 1.95, X_rot 90 deg, span 11.20 m"]
@@ -110,12 +110,12 @@ Dorsal fairing stations (`D_0 .. D_6`):
 | Station | `x_loc_m` (local) | `full_width_m` | `full_height_m` | `shape_type` | `super_m` |
 | --- | ---: | ---: | ---: | --- | ---: |
 | `D_0` | `0.0` | `0.70` | `0.20` | `Ellipse` | `2.0` |
-| `D_1` | `3.4` | `3.10` | `2.30` | `SuperEllipse` | `2.4` |
-| `D_2` | `8.2` | `3.30` | `2.56` | `SuperEllipse` | `2.6` |
-| `D_3` | `14.0` | `3.30` | `2.64` | `SuperEllipse` | `2.6` |
-| `D_4` | `19.8` | `3.30` | `2.56` | `SuperEllipse` | `2.6` |
-| `D_5` | `24.8` | `3.05` | `2.24` | `SuperEllipse` | `2.4` |
-| `D_6` | `28.6` | `0.65` | `0.16` | `Ellipse` | `2.0` |
+| `D_1` | `3.28` | `3.10` | `2.30` | `SuperEllipse` | `2.4` |
+| `D_2` | `7.91` | `3.30` | `2.56` | `SuperEllipse` | `2.6` |
+| `D_3` | `13.51` | `3.30` | `2.64` | `SuperEllipse` | `2.6` |
+| `D_4` | `19.11` | `3.30` | `2.56` | `SuperEllipse` | `2.6` |
+| `D_5` | `23.93` | `3.05` | `2.24` | `SuperEllipse` | `2.4` |
+| `D_6` | `27.6` | `0.65` | `0.16` | `Ellipse` | `2.0` |
 
 (See [`config/767-300f/fairing_xsec.csv`](../config/767-300f/fairing_xsec.csv) for explicit `height_above_crown_m` and `crown_z_m = 2.705 m` reference definitions.)
 
@@ -125,7 +125,7 @@ Dorsal fairing stations (`D_0 .. D_6`):
 flowchart TB
     FUSE["Fuselage_A300_600F<br/>L 54.08 m, circular D 5.64 m"]
     DORS["Dorsal_Conformal_Spine_Fairing<br/>X_Rel 11.2, Z_Rel 2.68 m<br/>L 28.6 m, 7 stations D_0..D_6"]
-    TANK["LNG_Vessel_AlLi2195_92mm_MLI<br/>POD, X 14.0, Z_Rel 2.82 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0"]
+    TANK["LNG_Vessel_AlLi2195_58mm_MLI<br/>POD, X 14.0, Z_Rel 2.82 m<br/>L 23.0 m, D 2.30 m, FineRatio 20.0"]
     WING["Main_Wing_A300_PCSSII_LNG<br/>X 18.8, Z -1.15<br/>adds XSec_3 winglet (span 2.20 m)<br/>44.84 m clean -> 45.75 m Bref"]
     HS["Horizontal_Stabilizer_A300<br/>X 45.2, Z 1.15"]
     VS["Vertical_Stabilizer_A300<br/>X 42.4, Z 2.05, X_rot 90 deg"]
@@ -182,11 +182,11 @@ flowchart LR
 
 | Metric | Boeing 767-300F (Clean → LNG) | Airbus A300F4-600R (Clean → LNG) | MD-11F Trijet (Clean → LNG) | Source |
 | --- | ---: | ---: | ---: | --- |
-| **CompGeom $S_{wet}$ ($\text{m}^2$)** | `1,510.48 → 1,601.15` (`+6.0%`) | `1,480.53 → 1,568.39` (`+5.9%`) | `1,874.39 → 1,879.37` (`+0.3%`) | `dist/aero_bundle.json` |
-| **CompGeom Wet Vol ($\text{m}^3$)** | `1,048.60 → 1,160.27` | `1,137.30 → 1,248.51` | `1,500.45 → 1,504.39` | `dist/aero_bundle.json` |
-| **Parasite Drag Area $f$ ($\text{m}^2$)** | `4.0319 → 4.2488` | `3.9140 → 4.1217` | `4.8569 → 4.8610` | `dist/aero_bundle.json` |
-| **Form $C_{D,0}$** | `0.01417 → 0.01452` | `0.01500 → 0.01540` | `0.01447 → 0.01448` | `dist/aero_bundle.json` |
-| **VSPAERO $L/D_w$ (M 0.80, $2^\circ$)** | `21.00 → 20.73` | `20.37 → 20.08` | `19.75 → 19.74` | `dist/aero_bundle.json` |
+| **CompGeom $S_{wet}$ ($\text{m}^2$)** | `1,510.48 → 1,598.41` (`+5.8%`) | `1,480.53 → 1,568.39` (`+5.9%`) | `1,874.39 → 1,879.37` (`+0.3%`) | `dist/aero_bundle.json` |
+| **CompGeom Wet Vol ($\text{m}^3$)** | `1,048.60 → 1,156.20` | `1,137.30 → 1,248.51` | `1,500.45 → 1,504.39` | `dist/aero_bundle.json` |
+| **Parasite Drag Area $f$ ($\text{m}^2$)** | `4.0319 → 4.2452` | `3.9140 → 4.1217` | `4.8569 → 4.8610` | `dist/aero_bundle.json` |
+| **Form $C_{D,0}$** | `0.01417 → 0.01451` | `0.01500 → 0.01540` | `0.01447 → 0.01448` | `dist/aero_bundle.json` |
+| **VSPAERO $L/D_w$ (M 0.80, $2^\circ$)** | `21.37 → 22.00` | `20.99 → 21.48` | `21.71 → 21.71` | `dist/aero_bundle.json` |
 
 ---
 

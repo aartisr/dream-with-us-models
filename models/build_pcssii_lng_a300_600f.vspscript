@@ -178,14 +178,14 @@ void main()
     SetParmVal( pod_nacelles_cf6_80c2_twin_6, "FineRatio", "Design", 3.603 );
     SetParmVal( FindParm( pod_nacelles_cf6_80c2_twin_6, "Sym_Planar_Flag", "Sym" ), SYM_XZ );
 
-    // POD (cryo_vessel): LNG_Vessel_AlLi2195_92mm_MLI
-    string pod_lng_vessel_alli2195_92mm_mli_7 = AddGeom( "POD", fuse_dorsal_conformal_spine_fairing_2 );
-    SetGeomName( pod_lng_vessel_alli2195_92mm_mli_7, "LNG_Vessel_AlLi2195_92mm_MLI" );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "X_Rel_Location", "XForm", 14.0 );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "Z_Rel_Location", "XForm", 2.82 );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "Length", "Design", 23.0 );
-    SetParmVal( pod_lng_vessel_alli2195_92mm_mli_7, "FineRatio", "Design", 20.0 );
-    SetParmVal( FindParm( pod_lng_vessel_alli2195_92mm_mli_7, "Sym_Planar_Flag", "Sym" ), SYM_NONE );
+    // POD (cryo_vessel): LNG_Vessel_AlLi2195_58mm_MLI
+    string pod_lng_vessel_alli2195_58mm_mli_7 = AddGeom( "POD", fuse_dorsal_conformal_spine_fairing_2 );
+    SetGeomName( pod_lng_vessel_alli2195_58mm_mli_7, "LNG_Vessel_AlLi2195_58mm_MLI" );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "X_Rel_Location", "XForm", 14.0 );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "Z_Rel_Location", "XForm", 2.82 );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "Length", "Design", 23.0 );
+    SetParmVal( pod_lng_vessel_alli2195_58mm_mli_7, "FineRatio", "Design", 20.0 );
+    SetParmVal( FindParm( pod_lng_vessel_alli2195_58mm_mli_7, "Sym_Planar_Flag", "Sym" ), SYM_NONE );
 
     Update();
     string out_file = "models/PCSSII-LNG_A300-600F.vsp3";
